@@ -10,6 +10,8 @@
 #     Table_S_decomposition.tsv, Table_S_crude_vs_adjusted.tsv (Supplementary Table 5 source)
 #   output/tables/F43_composition_global.tsv, F43_composition_shares.tsv        (numbers in the text)
 #   output/tables/F26_1_age_infiltration.tsv to F26_6_chain.tsv (Cliff's deltas with intervals quoted in the text)
+#   output/tables/F116_localization_by_age.tsv (Supplementary Table 6: immune-cell density and share in the tumour
+#     compartment by age)
 #
 # Inputs (under data/): data/bcy_mif/ (sav + BCY_endpoint_time_patch.tsv from R/02), data/spatial/bcy_spatial_clinical.tsv
 #   and bcy_lattice_clinical.tsv (R/03), output/tables/F34b_direction.tsv and F34c_direction_early.tsv (R/03),
@@ -19,7 +21,8 @@
 #
 # Original scripts merged, in order: step_F34_scorecard.R, step_F2Fopt_D.R, step_F2s_spatial_belt_data.R,
 #   step_F2b_age_gradient_forest.R, step_F2x_allstage_companion.R, step_F2x_age_validation_forest.R,
-#   step_F2d_age_rows.R, step_F2_build_figure2.R, step_F43_composition_by_age.R, step_F26_early_stage_redo.R
+#   step_F2d_age_rows.R, step_F2_build_figure2.R, step_F43_composition_by_age.R, step_F26_early_stage_redo.R,
+#   step_F116_localization_by_age.R
 # In step_F2 the two lines that copied the figures to a delivery folder are dropped: figures are written directly to
 #   output/figures, and file.copy() refuses to copy a file onto itself.
 # Run from the repository root:  Rscript R/04_Figure2_TILs_and_age.R
@@ -1861,7 +1864,9 @@ for (dv in c("pdf", "png")) {
   # overprint. C's right margin carries only a p value.
   .wC <- if (F2D_STYLE == "column") 15 else 17
   .wD <- 36 - .wC
-  layout(matrix(c(rep(1, 8), rep(2, 10), rep(3, 18),
+  # The two bar charts of panel A take 9 of the 36 columns each, so they have equal width: same mar, same row and
+  # same cell width give identical plot regions. Panel B keeps columns 19-36.
+  layout(matrix(c(rep(1, 9), rep(2, 9), rep(3, 18),
                   rep(4, .wC),            rep(5, .wD)),
                 nrow = 2, byrow = TRUE),
          heights = c(F2_ROW1, F2_ROW2))
@@ -2288,4 +2293,71 @@ print(S6[, .(marker, stage, events, r_young = round(r_young,3),
       row.names = FALSE)
 fwrite(S6, file.path(OUT, "F26_6_chain.tsv"), sep = "\t")
 say("\nwrote %s/F26_*.tsv\n", OUT)
+})
+
+# ---- step_F116_localization_by_age.R: immune-cell density and tumour-compartment share by age (Supplementary Table 6)
+local({
+# Supplementary table for the Results paragraph on macrophage localization. Luminal A and B, early stage I-IIa, young
+# (<40) against older (>=40) patients, six immune subsets, two blocks:
+#   1. whole-tissue density (cells per mm2), the variables CD8, CD4, CD20, M1, M2, Myeloid.
+#   2. share in the tumour compartment: density in the tumour compartment divided by the sum of the densities in the
+#      tumour and stroma compartments (X_T / (X_T + X_S)), patients with X_T + X_S > 0.
+# Per subset: medians, Cliff's delta (young against older, positive = higher in young) with a bootstrap 95% CI
+# (2000 resamples, seed 1, as in the age analyses above), Wilcoxon p, Benjamini-Hochberg q within each block. The joint
+# tests of the compartment shares come from the composition-by-age section above (permutation MANOVA on centred
+# log-ratio coordinates) and are read from output/tables/F43_composition_global.tsv.
+# Writes output/tables/F116_localization_by_age.tsv.
+suppressWarnings(suppressMessages({ library(foreign); library(data.table) }))
+options(warn = 1, width = 200)
+OUT <- "output/tables"
+
+d <- suppressWarnings(read.spss("data/bcy_mif/BCY_workingr_832_updated_211024.sav",
+      use.value.labels = TRUE, to.data.frame = TRUE, max.value.labels = Inf, trim.factor.names = TRUE))
+num <- function(v) as.numeric(d[[v]])
+cd  <- function(a, b) { n1 <- length(a); n2 <- length(b)
+                        2 * ((sum(rank(c(a, b))[seq_len(n1)]) - n1 * (n1 + 1) / 2) / (n1 * n2)) - 1 }
+cd_ci <- function(a, b, B = 2000L) { set.seed(1)
+  bs <- replicate(B, cd(sample(a, replace = TRUE), sample(b, replace = TRUE)))
+  c(cd(a, b), unname(quantile(bs, .025)), unname(quantile(bs, .975))) }
+
+age2 <- ifelse(grepl("^<", as.character(d$Age_cat_2)), "<40", ">=40")
+sb <- as.character(d$Subtype_BCY21); stg <- as.character(d$Stage_TNM_44)
+pop <- sb %in% c("Lum A", "Lum B") & stg %in% c("Stage I", "Stage IIa")
+
+SUB <- c(CD8 = "CD8+ cells", CD4 = "CD4+ cells", CD20 = "B cells (CD20+)",
+         M1 = "M1 macrophages (CD68+CD163-)", M2 = "M2 macrophages (CD68+CD163+)", Myeloid = "CD68-CD163+ cells")
+row_for <- function(block, s, v) {
+  a <- v[pop & age2 == "<40" & is.finite(v)]; b <- v[pop & age2 == ">=40" & is.finite(v)]
+  ci <- cd_ci(a, b)
+  data.table(block = block, subset = SUB[[s]], n_young = length(a), n_old = length(b),
+             med_young = median(a), med_old = median(b), delta = ci[1], lo = ci[2], hi = ci[3],
+             p = suppressWarnings(wilcox.test(a, b)$p.value))
+}
+dens <- rbindlist(lapply(names(SUB), function(s) row_for("whole-tissue density", s, num(s))))
+share <- rbindlist(lapply(names(SUB), function(s) {
+  t <- num(paste0(s, "_T")); st <- num(paste0(s, "_S"))
+  row_for("share in the tumour compartment", s, ifelse(is.finite(t + st) & (t + st) > 0, t / (t + st), NA_real_))
+}))
+dens[, q := p.adjust(p, "BH")]
+# The compartment-share q values are those of the composition-by-age analysis above: Benjamini-Hochberg across all
+# 17 composition measures compared by age (lymphoid and immune composition shares, two ratios and the six compartment
+# shares). Within the six compartment shares alone, the B-cell share would reach q = 0.04 (median 0.7% against 0%).
+f43 <- fread(file.path(OUT, "F43_composition_shares.tsv"))[pop == "early I-IIa" & grepl("intratumoural share$", measure)]
+f43[, key := sub(" intratumoural share$", "", measure)]
+share[, key := names(SUB)[match(subset, SUB)]]
+share <- merge(share, f43[, .(key, p43 = p, q43 = q, my = med_young, mo = med_old)], by = "key", sort = FALSE)
+stopifnot(nrow(share) == 6, all(abs(share$p - share$p43) < 1e-12), all(abs(share$med_young - share$my) < 1e-12),
+          all(abs(share$med_old - share$mo) < 1e-12))
+share[, q_within_six := p.adjust(p, "BH")][, q := q43]
+share <- share[match(SUB, subset), .(block, subset, n_young, n_old, med_young, med_old, delta, lo, hi, p, q, q_within_six)]
+dens[, q_within_six := q]
+res <- rbind(dens, share)
+fwrite(res, file.path(OUT, "F116_localization_by_age.tsv"), sep = "\t")
+
+g <- fread(file.path(OUT, "F43_composition_global.tsv"))[pop == "early I-IIa" & grepl("^compartment", test)]
+cat("Luminal A and B, stage I-IIa, young (<40) against older (>=40)\n")
+print(res[, .(block, subset, n = paste0(n_young, "/", n_old), young = signif(med_young, 3), older = signif(med_old, 3),
+              delta = sprintf("%+.2f (%.2f to %.2f)", delta, lo, hi), p = signif(p, 2), q = signif(q, 2))], row.names = FALSE)
+cat("\njoint tests of the compartment shares (composition by age):\n"); print(g[, .(test, n_young, n_old, p = signif(p, 2))], row.names = FALSE)
+cat("\nwrote", file.path(OUT, "F116_localization_by_age.tsv"), "\n")
 })

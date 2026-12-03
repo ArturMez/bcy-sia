@@ -2,7 +2,7 @@
 # 07_Figure4_Ki67_and_young.R: Figure 4: SIA and proliferation (Ki67), the young Ki67-high
 # group, the Ki67 threshold sensitivity table, and the figure itself.
 #
-# Published items: Figure 4 (A-D) -> output/figures/Figure_4.pdf, Supplementary Table 9 (Ki67 thresholds
+# Published items: Figure 4 (A-D) -> output/figures/Figure_4.pdf, Supplementary Table 10 (Ki67 thresholds
 # of 14%, 20% and 30%) -> output/tables/F111_ki67_threshold_sensitivity.tsv. The Ki67 numbers in the text (81% vs 54%, n = 116 / 36
 # events, 20% and 30% cut-offs) -> output/tables/F61_*.tsv, F73_*.tsv.
 #

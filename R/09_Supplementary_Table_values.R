@@ -6,11 +6,11 @@
 # Table 2 (stage windows) = Supplementary_Table_7.tsv, Table 3 (external SIA models, prespecified vs uniform) =
 # Supplementary_Table_10.tsv, Table 4 (patient and tumour characteristics, follow-up 18.4 y) = Supplementary_Table_1.tsv,
 # Table 5 (visual mTIL and digital measures vs DDFS) = Supplementary_Table_3.tsv (Supplementary_Table_2.tsv, crude vs
-# adjusted, is not a published table), Table 6 (late recurrence: landmark and time-varying tests) = F112_landmark.tsv
-# (needs F55_ph_timevarying.tsv), Table 8 (proliferation and SIA in both directions) = Supplementary_Table_6.tsv,
-# Table 10 (SIA tertiles in the proliferation-high half) = Supplementary_Table_9.tsv, Table 11 (external cohorts by
+# adjusted, is not a published table), Table 7 (late recurrence: landmark and time-varying tests) = F112_landmark.tsv
+# (needs F55_ph_timevarying.tsv), Table 9 (proliferation and SIA in both directions) = Supplementary_Table_6.tsv,
+# Table 11 (SIA tertiles in the proliferation-high half) = Supplementary_Table_9.tsv, Table 12 (external cohorts by
 # age threshold) = Supplementary_Table_8.tsv, and the follow-up completeness check of the Discussion
-# (F114_followup_completeness.tsv). Supplementary Tables 7 and 9 are built in R/10 and R/07.
+# (F114_followup_completeness.tsv). Supplementary Tables 8 and 10 are built in R/10 and R/07, and Supplementary Table 6 in R/04.
 # Inputs (data/): bcy_mif/BCY_workingr_832_updated_211024.sav, bcy_mif/BCY_endpoint_time_patch.tsv,
 #   metabric/ (clinical, mRNA genes), tcga_brca/ (TPM, clin, CDR), scanb/ (via R/00_functions.R),
 #   other/BCY_cleanfile_notpnr_1158_211024_merged.sav (parent database, read by F114 only).
@@ -419,7 +419,7 @@ cat("  every value asserted against F71, F25 and F53\n")
 
 # ---- step_F81_ki67_grade_free_and_both_directions.R: Ki67 with and without grade ----------------------------------------
 local({
-# Supplementary Table 8 (written as Supplementary_Table_6.tsv): Ki67 with and without grade in the model, and
+# Supplementary Table 9 (written as Supplementary_Table_6.tsv): Ki67 with and without grade in the model, and
 # both directions of incremental model comparison (Figure 4C and D). Two models answer different questions:
 # grade-free (what Ki67 is associated with) and grade-adjusted (what Ki67 adds beyond the clinical model, grade
 # contains mitotic count and overlaps with Ki67). Figure 4 carries the grade-adjusted model. In women aged 40 and
@@ -501,7 +501,7 @@ print(RES[, .(stratum, covariates, n, ev,
               SIA  = sprintf("%.2f (%.2f-%.2f)", HR_SIA, lo_SIA, hi_SIA),
               `SIA adds` = signif(sia_adds, 2), `Ki67 adds` = signif(ki_adds, 2))])
 
-## ---- Supplementary Table 8 (written as Supplementary_Table_6.tsv) ---------------------------------
+## ---- Supplementary Table 9 (written as Supplementary_Table_6.tsv) ---------------------------------
 # SCAN-B prints to three decimals, the rule also applied in the manuscript: at two decimals its interval
 # rounds to (0.59-1.00) beside p = 0.047 and looks self-contradictory. A cohort rule, not a row rule,
 # so it keys on the cohort name.
@@ -539,7 +539,7 @@ TAB6 <- rbind(PART1, PART2)
 # claim about proliferation adding in METABRIC and TCGA needs the other one
 stopifnot("both incremental directions must be present for every cohort" =
             all(nzchar(TAB6$`SIA adds, p`)) && all(nzchar(TAB6$`Proliferation adds, p`)),
-          "Supplementary Table 6 should have 8 rows" = nrow(TAB6) == 8L)
+          "Supplementary_Table_6.tsv should have 8 rows" = nrow(TAB6) == 8L)
 fwrite(TAB6, "output/tables/Supplementary_Table_6.tsv", sep = "\t")
 cat("\n"); print(TAB6[, .(Comparison, `n / events`, `Proliferation HR (95% CI)`,
                           `SIA HR (95% CI)`, `SIA adds, p`, `Proliferation adds, p`)])
@@ -781,13 +781,13 @@ cat(sprintf("\nBCY stage window, for the Discussion sentence: I-IIa %.2f on %d/%
 
 # ---- step_F85_build_supp_tables_8_9.R: presentation TSVs of the adjustment-set, Ki67-high and young-external tables ----------------------------------------
 local({
-# Presentation TSVs for Supplementary Tables 11, 10 and 3 (written as Supplementary_Table_8, _9 and _10.tsv).
+# Presentation TSVs for Supplementary Tables 12, 11 and 3 (written as Supplementary_Table_8, _9 and _10.tsv).
 # Values are asserted against their producers, formatting only, no refitting.
-# Table 11 (_8): SIA per SD in the external cohorts by age threshold (<40, <45, <50, SCAN-B <= because its
+# Table 12 (_8): SIA per SD in the external cohorts by age threshold (<40, <45, <50, SCAN-B <= because its
 # age is a 5-year bin), published stage windows, unadjusted and adjusted with each cohort's covariate set, both
 # SCAN-B endpoints, pooled per threshold, BCY young reference rows. A sensitivity analysis: the thresholds were
 # chosen after the under-40 rows were seen. Source: F84_young_external_sia.tsv.
-# Table 10 (_9): cohort-wide SIA tertiles restricted to the high-proliferation half, highest and middle
+# Table 11 (_9): cohort-wide SIA tertiles restricted to the high-proliferation half, highest and middle
 # versus lowest, per cohort plus pooled, as in Figure 4C, rank-based, so independent of each cohort's SIA scale.
 # Source: F89_trichotomised.tsv and F89_trichotomised_pooled.tsv.
 suppressWarnings(suppressMessages(library(data.table)))
@@ -798,7 +798,7 @@ fmt <- function(h, l, u, dig = 2) fifelse(is.finite(h),
 pfmt <- function(p) fifelse(is.finite(p),
         fifelse(p < 0.001, "<0.001", sprintf("%.3f", p)), "--")
 
-## ---- Supplementary Table 11 (written as Supplementary_Table_8.tsv) --------------------------------
+## ---- Supplementary Table 12 (written as Supplementary_Table_8.tsv) --------------------------------
 F84 <- fread("output/tables/F84_young_external_sia.tsv")
 stopifnot(nrow(F84) > 20)
 # published windows only, plus the BCY reference and the pooled rows for those windows
@@ -832,7 +832,7 @@ T8 <- keep[, .(
   Note = note)]
 fwrite(T8, "output/tables/Supplementary_Table_8.tsv", sep = "\t")
 
-## ---- Supplementary Table 10 (written as Supplementary_Table_9.tsv) -------------------------------
+## ---- Supplementary Table 11 (written as Supplementary_Table_9.tsv) -------------------------------
 # uniform regime sources
 TRI <- fread("output/tables/F89_trichotomised.tsv")
 TPL <- fread("output/tables/F89_trichotomised_pooled.tsv")
@@ -1345,7 +1345,7 @@ cat("\nwrote output/tables/F55_ph_timevarying.tsv\n")
 
 # ---- step_F112_landmark_late_recurrence.R: landmark analysis of late recurrence ----------------------------------------
 local({
-# Landmark analysis of late recurrence (Supplementary Table 6, written as F112_landmark.tsv): does SIA measured at
+# Landmark analysis of late recurrence (Supplementary Table 7, written as F112_landmark.tsv): does SIA measured at
 # diagnosis still separate risk among the women who are still recurrence-free five years later? BCY, stage I-IIa
 # Luminal A/B (n = 371, 70 DDFS events). A landmark conditions on being event-free and resets the clock. The paper
 # still reports ten-year recurrence. For BCSS the block is built twice: "alive at the landmark" keeps women who had

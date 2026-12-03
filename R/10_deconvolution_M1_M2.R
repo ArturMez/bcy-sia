@@ -1,7 +1,7 @@
 # 10_deconvolution_M1_M2.R
 # Bulk deconvolution of M1 and M2 macrophages (quanTIseq, xCell, consensus TME, CIBERSORT re-implementation) in TCGA-BRCA,
-# METABRIC and SCAN-B, SIA against its M1-denominator analogue, and the values of Supplementary Table 7.
-# Published items: Supplementary Table 7, the signature with M1 in place of M2 macrophages (written as
+# METABRIC and SCAN-B, SIA against its M1-denominator analogue, and the values of Supplementary Table 8.
+# Published items: Supplementary Table 8, the signature with M1 in place of M2 macrophages (written as
 #   ST9_sia_m1_vs_m2.tsv), and the text on denominator specificity.
 # Inputs (data/): tcga_brca/ (TPM, clin, CDR, deconv_quantiseq.rds), metabric/ (clinical, mRNA genes, proliferation),
 #   _download/metabric_data_mrna_illumina_microarray.txt, _download/GSE202203_TPM_Raw_gene_3207.tsv.gz,
@@ -563,7 +563,7 @@ local({
 # The M1 arm is deconvolved (quanTIseq, xCell, consensus_TME, marker score, CIBERSORT). Each method gives both arms,
 # so its M2 row is the control for its M1 row. quanTIseq uses CD8/(CD8+M). The other methods use z(CD8) - z(M)
 # because enrichment scores have no common scale. SCAN-B is answered on 1,853 of 2,913 patients (GEO coverage).
-# Every frame is anchored to step_F89 before new terms are fitted. Feeds Supplementary Table 7.
+# Every frame is anchored to step_F89 before new terms are fitted. Feeds Supplementary Table 8.
 suppressWarnings(suppressMessages({ library(data.table); library(survival) }))
 options(warn = 1, width = 200)
 z <- function(x) as.numeric(scale(as.numeric(x)))
@@ -1067,7 +1067,7 @@ cat("\nwrote output/tables/F99_scanb_full_deconv.tsv\n")
 
 # ---- step_F100_build_st9_table.R: values of the M1 vs M2 supplementary table ----------------------------------------
 local({
-# Builds output/tables/ST9_sia_m1_vs_m2.tsv, the values of Supplementary Table 7, from its sources:
+# Builds output/tables/ST9_sia_m1_vs_m2.tsv, the values of Supplementary Table 8, from its sources:
 #   * TCGA and METABRIC published rows and M1 rows: F97_method_survival.tsv
 #   * SCAN-B published row: F96_sia_m1_vs_m2_external.tsv, row "SCAN-B (full frame)", so that the published column
 #     agrees with Figure 3C (F97's SCAN-B published row is the 1,853-patient GEO subset)
@@ -1137,8 +1137,8 @@ if (file.exists(F99)) {
   R <- c(R, list(grab(a97, "SCAN-B", "quanTIseq", "M1"), grab(a97, "SCAN-B", "CIBERSORT", "M1")))
   SRC <- "step_F97, GEO SUBSET"
   cat("\nWARNING: output/tables/F99_scanb_full_deconv.tsv does not exist.\n",
-      "   SCAN-B M1 rows fall back to the 1,853-patient GEO subset, and Supplementary Table 9's\n",
-      "   legend must keep its 'NOTE, TO BE REMOVED ON UPDATE' sentence.\n\n", sep = "")
+      "   SCAN-B M1 rows fall back to the 1,853-patient GEO subset, and the legend of the M1 table\n",
+      "   (Supplementary Table 8) must then say so.\n\n", sep = "")
 }
 
 ST <- rbindlist(R)

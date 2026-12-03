@@ -7,8 +7,8 @@
 #
 # Published items: Figure 3C (adjusted HR per SD for CD8, the macrophage arm and SIA, F53, F89 forests), Figure 4D (SIA in
 # the proliferation-high half, F83, F89), Supplementary Table 2 (stage windows, F89 frames, with the cells of F93 as a
-# check), Supplementary Table 3 (external SIA models, prespecified vs uniform, F53, F88, F89), Supplementary Table 10
-# (SIA tertiles in the proliferation-high half, F89), Supplementary Table 11 (external cohorts by age threshold, F84),
+# check), Supplementary Table 3 (external SIA models, prespecified vs uniform, F53, F88, F89), Supplementary Table 11
+# (SIA tertiles in the proliferation-high half, F89), Supplementary Table 12 (external cohorts by age threshold, F84),
 # and the pooled external estimates quoted in the text (F107: pooled HR 0.83, 4,297 patients, 457 events).
 #
 # Inputs (under data/): bcy_mif/BCY_workingr_832_updated_211024.sav and bcy_mif/BCY_endpoint_time_patch.tsv
@@ -587,7 +587,7 @@ local({
 # adjustment set. Population: every patient of the cohort's stage window who is complete on SIA, age and stage (grade,
 # treatment and period are not in the model). Layers: (1) whole-cohort rows, Figure 3C, (2) high-proliferation halves,
 # Figure 4D, with the median split recomputed within the population, interaction tests and pooled externals, (3) the low
-# halves, (4) the tertile design, Supplementary Table 10. The prespecified full-covariate rows are in Supplementary Table 3.
+# halves, (4) the tertile design, Supplementary Table 11. The prespecified full-covariate rows are in Supplementary Table 3.
 # Writes output/tables/F89_uniform_regime.tsv and the producer tables below.
 suppressWarnings(suppressMessages({ library(survival); library(data.table); library(foreign) }))
 options(warn = 1, width = 210)
@@ -740,7 +740,7 @@ mi <- coxph(Surv(time, ev) ~ siaz * hi + age + stg3, data = copy(SP)[, siaz := z
 cat(sprintf("  SCAN-B interaction SIA x half p = %.3f\n",
             summary(mi)$coefficients[grep(":", rownames(summary(mi)$coefficients))[1], 5]))
 
-## ================= tertile design under uniform adjustment (Supplementary Table 10 layer) ================
+## ================= tertile design under uniform adjustment (Supplementary Table 11 layer) ================
 cat("\n=== tertile design, uniform adjustment ===\n")
 tri_u <- function(D, cohort, rhs) {
   D <- copy(D)[is.finite(prol)]
@@ -1093,7 +1093,7 @@ cat("[asserted] the per-SD pool and all three per-cohort rows match F89 exactly\
 # ---- step_F84_young_external_sia.R: SIA in young external patients -------------------------------
 local({
 # SIA per SD in the young stratum of each external cohort (age <40, SCAN-B <=40, because its age is a 5-year bin),
-# unadjusted and adjusted, with the study cohort as reference rows and pooled estimates: Supplementary Table 11.
+# unadjusted and adjusted, with the study cohort as reference rows and pooled estimates: Supplementary Table 12.
 # Fixed before any estimate was read: SIA z-scored within each analysis population. Two populations per cohort (the
 # published stage window, METABRIC I-II, SCAN-B I-IIB, TCGA all stages, and all stages as sensitivity), adjusted rows use
 # age + stage, SCAN-B reports DRFi (primary) and RFi. Young strata carry 11-17 events, so the 12-event floor is noted per row and instability flagged.

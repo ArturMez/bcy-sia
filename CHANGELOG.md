@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.1 (2026-12-03)
+
+- Figure 2A: the two bar charts now have equal width.
+- New Supplementary Table 6 (immune-cell density and share in the tumour compartment by age), written by a new
+  section of `R/04_Figure2_TILs_and_age.R` (`output/tables/F116_localization_by_age.tsv`).
+- The later supplementary tables are renumbered 7 to 12.
+- Other analyses and table values are unchanged.
+
 ## 1.1.0 (2026-12-03)
 
 - First public version, with the code for the article.

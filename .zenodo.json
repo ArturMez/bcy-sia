@@ -2,7 +2,7 @@
   "title": "BCY-SIA: immune balance and recurrence risk in early luminal breast cancer, analysis code",
   "upload_type": "software",
   "description": "R and Python code that computes the results of the article \"Immune balance refines recurrence-risk stratification beyond Ki67 in early luminal breast cancer: a population-based cohort enriched for young women, with external validation\". Starting from per-patient tables, it regenerates the numbers in the text, the figures and the values of the supplementary tables.",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "license": "MIT",
   "creators": [
     {

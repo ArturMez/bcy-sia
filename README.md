@@ -2,7 +2,7 @@
 
 Analysis code for the manuscript *Immune balance refines recurrence-risk stratification beyond Ki67 in early luminal breast cancer: a population-based cohort enriched for young women, with external validation*.
 
-Version 1.1.0 (3 December 2026) accompanies the manuscript. Version 1.0.0 was shared with the co-authors on 1 December 2026, and `CHANGELOG.md` lists the changes.
+Version 1.1.1 (3 December 2026) accompanies the manuscript. Version 1.0.0 was shared with the co-authors on 1 December 2026, and `CHANGELOG.md` lists the changes.
 
 ## Overview
 
@@ -23,13 +23,13 @@ In tissue, SIA is the density of CD8+ cells divided by the sum of the densities 
 |   |-- 00_functions.R                     # shared functions, sourced by every script
 |   |-- 02_endpoints_and_tcga_hne.R        # corrected endpoint times, TCGA-BRCA H&E features
 |   |-- 03_spatial_tables.R                # per-patient spatial tables of the BCY cohort
-|   |-- 04_Figure2_TILs_and_age.R          # Figure 2, Supplementary Figure 3
+|   |-- 04_Figure2_TILs_and_age.R          # Figure 2, Supplementary Figure 3, Supplementary Table 6
 |   |-- 05_external_cohorts_SIA.R          # SIA in METABRIC, TCGA-BRCA and SCAN-B
 |   |-- 06_Figure3_SIA_and_outcome.R       # Figure 3, Supplementary Figure 4
-|   |-- 07_Figure4_Ki67_and_young.R        # Figure 4, Supplementary Table 9
+|   |-- 07_Figure4_Ki67_and_young.R        # Figure 4, Supplementary Table 10
 |   |-- 08_Supplementary_Figures_1_2C_5.R  # Supplementary Figures 1, 2C and 5
-|   |-- 09_Supplementary_Table_values.R    # Supplementary Tables 1-6, 8, 10 and 11
-|   |-- 10_deconvolution_M1_M2.R           # Supplementary Table 7
+|   |-- 09_Supplementary_Table_values.R    # Supplementary Tables 1-5, 7, 9, 11 and 12
+|   |-- 10_deconvolution_M1_M2.R           # Supplementary Table 8
 |   `-- 11_Figure1_clusters_and_numbers.R  # Figure 1: clusters and numbers
 |-- CHANGELOG.md
 |-- CITATION.cff
@@ -84,7 +84,7 @@ Joins the per-core spatial and lattice measures to the clinical data, applies th
 
 ---
 
-### 04 - Figure 2 and Supplementary Figure 3 (R)
+### 04 - Figure 2, Supplementary Figure 3 and Supplementary Table 6 (R)
 
 **Script:** `R/04_Figure2_TILs_and_age.R`
 
@@ -92,6 +92,7 @@ Joins the per-core spatial and lattice measures to the clinical data, applies th
 |-------|-------------|
 | **Figure 2** | Immune infiltration, age and the measurement of TILs in Luminal A and B disease (A-D), `output/figures/Figure_2.pdf` |
 | **Suppl. Fig. 3** | Spatial organization of the lymphocyte infiltrate and age (A, B), `output/figures/Supplementary_Figure_3.pdf` |
+| **Suppl. Table 6** | Immune-cell density and share in the tumour compartment by age, young against older women in Luminal A and B disease of stage I-IIa (`F116_localization_by_age.tsv`) |
 | Text | Immune composition by age (`F43_composition_global.tsv`, `F43_composition_shares.tsv`), and age against each infiltration measure as Cliff's delta with a bootstrap 95% CI, in all stages and in stage I-IIa (`F26_1_age_infiltration.tsv`) |
 
 The tables behind the panels are written to `output/tables/` (`F2B_age_gradient_forest.tsv`, `F2X_age_validation_forest.tsv`, `F2D_age_rows.tsv`, `F2_visual_vs_digital.tsv` and others named in the script header).
@@ -111,7 +112,7 @@ Transcriptomic SIA in METABRIC, TCGA-BRCA and SCAN-B under one adjustment regime
 | **Fig. 3C** (external rows) | `F89_three_cohort_forest.tsv`, `F53_metabric_cd8_m2_sia.tsv` |
 | **Fig. 4D** | `F89_sia_within_proliferation.tsv` |
 | Text | Pooled HR across the three cohorts, 4,297 patients and 457 events (`F107_pooled_external_replication.tsv`) |
-| Suppl. Tables | Values used by script 09 for Supplementary Tables 1, 2, 3, 10 and 11 (`F84`, `F88`, `F89`, `F93` and `F107` tables) |
+| Suppl. Tables | Values used by script 09 for Supplementary Tables 1, 2, 3, 11 and 12 (`F84`, `F88`, `F89`, `F93` and `F107` tables) |
 
 **Dependencies:** R, data.table, foreign, survival
 
@@ -133,14 +134,14 @@ The C-index section runs 1,000 bootstrap resamples and an outer bootstrap of 500
 
 ---
 
-### 07 - Figure 4 and Supplementary Table 9 (R)
+### 07 - Figure 4 and Supplementary Table 10 (R)
 
 **Script:** `R/07_Figure4_Ki67_and_young.R`
 
 | Output | Description |
 |-------|-------------|
 | **Figure 4** | What SIA adds where Ki67 does not discriminate (A-D), `output/figures/Figure_4.pdf` |
-| **Suppl. Table 9** | Figure 4 recomputed at Ki67 thresholds of 14%, 20% and 30% (`F111_ki67_threshold_sensitivity.tsv`) |
+| **Suppl. Table 10** | Figure 4 recomputed at Ki67 thresholds of 14%, 20% and 30% (`F111_ki67_threshold_sensitivity.tsv`) |
 | Text | Ki67 by age, SIA against Ki67 and the young Ki67-high group (`F61_*.tsv`, `F73_*.tsv`) |
 
 **Dependencies:** R, data.table, foreign, survival
@@ -176,12 +177,13 @@ Writes the values of the supplementary tables as TSV files. The Word file of the
 | **3** | External SIA models as prespecified and as published | `Supplementary_Table_10.tsv` |
 | **4** | Patient and tumour characteristics by age group | `Supplementary_Table_1.tsv` |
 | **5** | Visual mTIL score and digital measures against DDFS | `Supplementary_Table_3.tsv` |
-| **6** | Late recurrence: five-year landmark and time-varying effect | `F112_landmark.tsv` (with `F55_ph_timevarying.tsv`) |
-| **7** | SIA with CD68+CD163- macrophages in the denominator | written by script 10 |
-| **8** | Proliferation and SIA compared in both directions | `Supplementary_Table_6.tsv` |
-| **9** | Ki67 thresholds of 14%, 20% and 30% | written by script 07 |
-| **10** | SIA tertiles in the proliferation-high half of the external cohorts | `Supplementary_Table_9.tsv` |
-| **11** | SIA in the external cohorts by age threshold | `Supplementary_Table_8.tsv` |
+| **6** | Immune-cell density and share in the tumour compartment by age | written by script 04 (`F116_localization_by_age.tsv`) |
+| **7** | Late recurrence: five-year landmark and time-varying effect | `F112_landmark.tsv` (with `F55_ph_timevarying.tsv`) |
+| **8** | SIA with CD68+CD163- macrophages in the denominator | written by script 10 |
+| **9** | Proliferation and SIA compared in both directions | `Supplementary_Table_6.tsv` |
+| **10** | Ki67 thresholds of 14%, 20% and 30% | written by script 07 |
+| **11** | SIA tertiles in the proliferation-high half of the external cohorts | `Supplementary_Table_9.tsv` |
+| **12** | SIA in the external cohorts by age threshold | `Supplementary_Table_8.tsv` |
 
 The script also refits the numbers quoted in the Abstract (`F71_abstract_number_audit.tsv`), tests proportional hazards (`F55_ph_timevarying.tsv`) and writes the follow-up completeness analysis of the Discussion (`F114_followup_completeness.tsv`). Two sections compute numbers of the text that no table above holds: the BCY estimates of the Results and the Discussion such as the stage contrasts, the ratios of hazard ratios by age and by stage group and the ten-year risks by age (`F109_ddfs_round_manuscript_numbers.tsv`), and the analysis of SIA and chemotherapy in the Discussion (`F91_chemo_interaction_scope_LOG.txt`).
 
@@ -197,7 +199,7 @@ Deconvolution of M1-like and M2-like macrophages in the three transcriptomic coh
 
 | Output | Description |
 |-------|-------------|
-| **Suppl. Table 7** | The signature with CD68+CD163- macrophages in place of CD68+CD163+ cells (`ST9_sia_m1_vs_m2.tsv`) |
+| **Suppl. Table 8** | The signature with CD68+CD163- macrophages in place of CD68+CD163+ cells (`ST9_sia_m1_vs_m2.tsv`) |
 | Text | Denominator specificity: the M1-based and M2-based ratio in the BCY cohort (`F54_forest_variants.tsv`) and in the transcriptomic cohorts (`F96_sia_m1_vs_m2_external.tsv`) |
 
 The deconvolution results are cached in `output/tables/*.rds` and computed only when a cache file is absent. Computing them needs the immunedeconv and xCell packages. The section on the whole SCAN-B cohort is slow and needs several GB of memory.
