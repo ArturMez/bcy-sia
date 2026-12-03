@@ -285,3 +285,12 @@ From an empty `output/` folder the R scripts take about 15 minutes in all on a r
 ## Software environment
 
 Tested with R 4.5.1 (Homebrew build for macOS, cairo 1.18 with FreeType) and Python 3.13. Run R with `LANG=en_US.UTF-8`. PDF output uses `cairo_pdf`. Before any figure is drawn, `assert_true_letter_spacing()` in `R/00_functions.R` checks that the PDF device places letters at their exact positions. Some R builds whose cairo uses Pango round each letter position to a whole point, which makes small text too wide, and on such a build the figure sections stop with a message. The tables do not depend on this.
+
+## License and citation
+
+The code is released under the MIT license (`LICENSE`).
+
+When you use this code, please cite the article (citation to be added on publication). The code is at
+https://github.com/ArturMez/bcy-sia, and Zenodo archives every version under the DOI 10.5281/zenodo.24785896
+(https://doi.org/10.5281/zenodo.24785896). `CITATION.cff` gives the citation of the code in machine-readable form,
+and `CHANGELOG.md` lists the versions.

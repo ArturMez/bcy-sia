@@ -2,6 +2,8 @@
 
 ## 1.1.0 (2026-12-03)
 
+- First public version, with the code for the article.
+- Archive: Zenodo, DOI 10.5281/zenodo.24785896 (all versions).
 - Figures redrawn so that all text is at least 7 pt at the printed width of 180 mm (`R/00_functions.R`: subtitle,
   tick and annotation sizes 7 pt, type floor 7 pt). Figures 2, 3 and 4 and Supplementary Figures 1, 3, 4 and 5 have
   new layouts on taller pages, and the panel C overlay of Supplementary Figure 2 is drawn at its printed size.
