@@ -1,0 +1,17 @@
+# Changelog
+
+## 1.1.0 (2026-12-03)
+
+- Figures redrawn so that all text is at least 7 pt at the printed width of 180 mm (`R/00_functions.R`: subtitle,
+  tick and annotation sizes 7 pt, type floor 7 pt). Figures 2, 3 and 4 and Supplementary Figures 1, 3, 4 and 5 have
+  new layouts on taller pages, and the panel C overlay of Supplementary Figure 2 is drawn at its printed size.
+- Commas instead of bar separators in figure text, and the sign "≥" in place of ">=" in age labels.
+- Analyses and table values are unchanged.
+
+## 1.0.0 (2026-12-01)
+
+- First version, for the manuscript shared with the co-authors on 2026-12-01. It holds only the scripts that produce
+  the results, figures and tables reported in the manuscript, merged into a small number of scripts. Side analyses
+  and tests are not included.
+- Checked by a full run of all scripts from an empty `output/` folder: every table of values equals the output of the
+  original scripts (identical or within 1e-9), and every figure page is pixel-identical.

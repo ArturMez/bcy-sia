@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.bak
+.DS_Store
+*.Rhistory
+.RData
+.Rproj.user
+output/
+._*
+data/

@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the article and the archived software version."
+title: "BCY-SIA: immune balance and recurrence risk in early luminal breast cancer, analysis code"
+type: software
+authors:
+  - family-names: Mezheyeuski
+    given-names: Artur
+    orcid: "https://orcid.org/0000-0002-4394-2634"
+    affiliation: "Vall d'Hebron Institute of Research (VHIR), Barcelona, Spain"
+version: 1.1.0
+date-released: 2026-12-03
+license: MIT
+repository-code: "https://github.com/ArturMez/bcy-sia"
+keywords:
+  - breast cancer
+  - young women
+  - multiplex immunofluorescence
+  - tumour-infiltrating lymphocytes
+  - tumour-associated macrophages
+  - prognosis
