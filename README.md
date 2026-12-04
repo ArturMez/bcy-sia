@@ -2,7 +2,7 @@
 
 Analysis code for the manuscript *Immune balance refines recurrence-risk stratification beyond Ki67 in early luminal breast cancer: a population-based cohort enriched for young women, with external validation*.
 
-Version 1.1.1 (3 December 2026) accompanies the manuscript. Version 1.0.0 was shared with the co-authors on 1 December 2026, and `CHANGELOG.md` lists the changes.
+Version 1.1.2 (4 December 2026) accompanies the manuscript. Version 1.0.0 was shared with the co-authors on 1 December 2026, and `CHANGELOG.md` lists the changes.
 
 ## Overview
 
@@ -45,7 +45,7 @@ All scripts are run from the repository root. They read inputs from `./data/` an
 
 **Script:** `R/00_functions.R`
 
-Sourced by every script. It holds the figure style (palette, type sizes with a floor of 7 pt at the printed width of 180 mm, and a check of the PDF device, see Software environment), the correction of the BCY endpoint times (`bcy_apply_endpoint_fix()`, applied right after the clinical file is read) and the loaders of the external cohorts (`external_cohorts()` and the TCGA-BRCA H&E feature table).
+Sourced by every script. It holds the figure style (palette, type sizes in points at the printed width of 180 mm, with a floor of 5 pt, and a check of the PDF device, see Software environment), the correction of the BCY endpoint times (`bcy_apply_endpoint_fix()`, applied right after the clinical file is read) and the loaders of the external cohorts (`external_cohorts()` and the TCGA-BRCA H&E feature table).
 
 ---
 
@@ -223,7 +223,7 @@ The deconvolution results are cached in `output/tables/*.rds` and computed only 
 
 ### Figure pages
 
-Figures 2, 3 and 4 and Supplementary Figures 1, 3, 4 and 5 are drawn as complete pages by scripts 04, 06, 07 and 08. Two pages were assembled outside this repository:
+Figures 2, 3 and 4 and Supplementary Figures 1, 3, 4 and 5 are drawn as complete pages by scripts 04, 06, 07 and 08, in the layouts of the manuscript. Figure 2 is a single row of panels set at 7 pt, 180 mm wide and about 70 mm tall. Two pages were assembled outside this repository:
 
 - **Figure 1** was assembled by hand from panels made with an earlier version of the analysis. Script 11 recomputes its clusters (panels F and G) and the numbers quoted for panels A and C.
 - **Supplementary Figure 2**: panels A and B are image montages (image processing and the marker combinations that define the cell types), and the page was assembled by a layout script that is not included. Panel C is drawn by script 08.

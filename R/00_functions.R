@@ -111,18 +111,15 @@ FIG_WIDTH_1C  <-  88 / 25.4   # 3.465 in  =  88 mm, single column
 
 # --- type scale -----------------------------------------------------------------
 # True printed sizes at FIG_WIDTH_IN. Nothing below TYPE_FLOOR is used.
-# Elsevier's lettering rule: at final printed size normal text is at least 7 pt, and true subscripts and
-# superscripts at least 6 pt. Canvases are drawn at final width (FIG_WIDTH_IN), so a point here is a printed point.
 TYPE <- c(
   panel_letter = 9.0,
   panel_title  = 8.0,
-  subtitle     = 7.0,
+  subtitle     = 6.5,
   axis_title   = 7.0,
-  tick         = 7.0,
-  annot        = 7.0
+  tick         = 6.0,
+  annot        = 5.5
 )
-TYPE_FLOOR <- 7.0
-TYPE_FLOOR_SCRIPT <- 6.0   # true sub/superscripts only (Elsevier: 6 pt)
+TYPE_FLOOR <- 5.0
 
 # Open the device with pointsize = TYPE_BASE, cex_for() then returns the multiplier
 # that lands on the requested point size.

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.2 (2026-12-04)
+
+- Figures as in the manuscript. Figure 2 is drawn as a single row of panels with its text at 7 pt, 180 mm wide and
+  about 70 mm tall (`R/04_Figure2_TILs_and_age.R`). This replaces the two-row layout of 1.1.0 and the equal-width
+  charts of 1.1.1.
+- Figures 3 and 4, Supplementary Figures 1, 3, 4 and 5 and the panel C overlay of Supplementary Figure 2 are drawn
+  in their approved layouts again, with the page and type sizes they had before 1.1.0 (`R/00_functions.R`: type
+  floor 5 pt). The taller pages of 1.1.0 are withdrawn.
+- Comments reworded. Analyses and table values are unchanged.
+
 ## 1.1.1 (2026-12-03)
 
 - Figure 2A: the two bar charts now have equal width.

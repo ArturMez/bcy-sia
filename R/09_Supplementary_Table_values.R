@@ -1408,7 +1408,7 @@ stopifnot("DDFS frame must be the published 371 / 70" = nrow(E) == 371L && sum(E
           "no zero survival times (tt(log t) needs them)" = min(E$time) > 0)
 
 # =====================================================================================
-# helpers
+# small functions
 # =====================================================================================
 Z80 <- 2.8016                                   # qnorm(0.975) + qnorm(0.80), two-sided 0.05
 
@@ -1422,7 +1422,7 @@ drop_lv <- function(X) { for (v in intersect(CLIN, names(X))) X[[v]] <- dropleve
 # Likelihood-ratio p. anova.coxph names its p column "Pr(>|Chi|)", indexing a data.frame with a name that does
 # not exist returns NULL without a warning, so `anova(m1, m2)[2, "P(>|Chi|)"]` yields a zero-length value, sprintf()
 # returns character(0), and data.table() drops the column instead of erroring. Here the p is taken from the
-# last column by position, and both the helper and add() refuse a value that is not a finite scalar.
+# last column by position, and both this function and add() refuse a value that is not a finite scalar.
 lrt_p <- function(m1, m2) {
   a <- anova(m1, m2); v <- a[[ncol(a)]][2]
   stopifnot("likelihood-ratio p is not a finite scalar" = length(v) == 1L && is.finite(v))

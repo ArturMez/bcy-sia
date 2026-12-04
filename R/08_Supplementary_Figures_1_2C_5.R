@@ -279,10 +279,8 @@ assert_true_letter_spacing()        # stops here, before any device opens, if th
 SUPP2_PS <- 8
 PT  <- function(pt, what = "text") { check_type(pt, what); pt / (par("ps") * par("cex")) }  # text(), axis(), legend(), strwidth()
 PTm <- function(pt, what = "text") { check_type(pt, what); pt / par("ps") }   # mtext() is not multiplied by par("cex")
-# one type scale for the published figure, in printed points. Every string is at least TYPE_FLOOR (7 pt),
-# panel titles 8 pt.
-SZ <- c(title = TYPE[["panel_title"]], sub = TYPE[["subtitle"]], lab = TYPE[["tick"]], tick = TYPE[["tick"]],
-        axis = TYPE[["axis_title"]], endpoint = TYPE[["annot"]], ann = TYPE[["annot"]])
+# one type scale for the published figure, in printed points
+SZ <- c(title = 7.5, sub = 5.2, lab = 5.8, tick = 5.8, axis = 5.8, endpoint = 5.6, ann = 5.2)
 LN <- 1.2 * SUPP2_PS                 # one margin line, in points, at cex 1
 SET3 <- unname(IMMUNE_COLORS[c("M1", "Myeloid", "CD4", "M2", "CD20")])
 GA <- "grey70"; GT <- "grey25"; GL <- "grey20"
@@ -399,15 +397,15 @@ sub_fit <- function(txt, line = 0.35, cex0 = 0.60, col = GT, font = 1) {
   mtext(txt, side = 3, line = line, adj = 0, cex = cx, col = col, font = font)
 }
 
-# Placement helpers for the published panels. ttl_fit()/sub_fit() above shrink a title until it fits. The
+# Placement functions for the published panels. ttl_fit()/sub_fit() above shrink a title until it fits. The
 # published panels do not shrink anything. Each title and subtitle is drawn at its fixed size from the
 # left edge of its column (so the four letters share one baseline and one inset), and the script stops
 # if a string does not fit its column. ttl_fit()/sub_fit() are used only for the panels written as
 # individual files. Positions are in printed points, converted through grconvertX/Y, because text() and
 # mtext() overplot and run off the page without a warning.
-TITLE_X    <- 6      # points from the left edge of the column to the panel letter
-TITLE_BASE <- 11     # baseline of the title, points below the top of the column
-SUB_BASE   <- 21.5   # baseline of the subtitle
+TITLE_X    <- 2      # points from the left edge of the column to the panel letter
+TITLE_BASE <- 10     # baseline of the title, points below the top of the column
+SUB_BASE   <- 18.5   # baseline of the subtitle
 GAP_LAB    <- 4      # points between a forest's row labels and its plot region
 GAP_P      <- 4      # points between a forest's plot region and its p column
 wpt    <- function(s, pt, font = 1) strwidth(s, units = "inches", cex = PT(pt), font = font) * 72
@@ -420,23 +418,13 @@ bot_y  <- function(pt) grconvertY(-pt / (par("pin")[2] * 72), "npc", "user")    
 up_y   <- function(y, pt) grconvertY(grconvertY(y, "user", "inches") + pt / 72, "inches", "user")
 
 panel_heading <- function(ttl, sub) {
-  room <- par("fin")[1] * 72 - TITLE_X - 6
-  LET_W <- 14   # points reserved for the bold panel letter (9 pt)
-  # the panel letter is its own bold 9 pt string (palette panel_letter), the title starts
-  # LET_W points to its right. Titles written "A   text" are split here. A title without a letter is unchanged.
-  lt <- if (grepl("^[A-D]   ", ttl)) substr(ttl, 1, 1) else ""
-  if (nzchar(lt)) {
-    ttl <- sub("^[A-D]   ", "", ttl)
-    text(fig_x(TITLE_X), fig_y(TITLE_BASE), lt, adj = c(0, 0), cex = PT(TYPE[["panel_letter"]]),
-         col = "grey10", font = 2, xpd = NA)
-  }
+  room <- par("fin")[1] * 72 - TITLE_X - 1
   for (k in 1:2) {
     s <- c(ttl, sub)[k]; if (!nzchar(s)) next
     pt <- SZ[[c("title", "sub")[k]]]
-    x0 <- if (k == 1 && nzchar(lt)) TITLE_X + LET_W else TITLE_X
-    if (wpt(s, pt) > room - (x0 - TITLE_X)) stop(sprintf("'%s' is %.1f pt wide at %.1f pt. Its column leaves %.1f pt",
-                                        s, wpt(s, pt), pt, room - (x0 - TITLE_X)))
-    text(fig_x(x0), fig_y(c(TITLE_BASE, SUB_BASE)[k]), s, adj = c(0, 0), cex = PT(pt),
+    if (wpt(s, pt) > room) stop(sprintf("'%s' is %.1f pt wide at %.1f pt; its column leaves %.1f pt",
+                                        s, wpt(s, pt), pt, room))
+    text(fig_x(TITLE_X), fig_y(c(TITLE_BASE, SUB_BASE)[k]), s, adj = c(0, 0), cex = PT(pt),
          col = c("grey15", GT)[k], xpd = NA)
   }
 }
@@ -491,17 +479,17 @@ fmt_p3  <- function(p) sprintf("%.3g", p)                         # p format for
 fmt_pfg <- function(p) formatC(signif(p, 3), format = "fg")       # p format for panel C
 
 pA <- function(sub, ttl, note) {
-  # side margins 4.2 and 0.6 lines, to give the bars room for the n= counts
-  par(mar = c(4.6, 4.2, if (nzchar(ttl)) 3.4 else 3.9, 0.6))   # lower panel: taller top margin holds the colour key
+  # side margins 3.8 and 0.4 lines, to widen the bars' spacing for the n= counts printed at 5.2 pt
+  par(mar = c(4.0, 3.8, 3.0, 0.4))
   m <- d$mTILf; m[!sub] <- NA
   tb <- table(m, d$band); pr <- prop.table(tb, 2)*100; nn <- colSums(tb)
   # The axis titles are drawn with mtext, not passed to barplot, which renders them at cex.lab, wider than
   # the plot region. Both are set at the figure's axis-title size. The x title is at line 2.1 so that it
   # shares a baseline with the forests' "hazard ratio" titles.
-  bp <- barplot(pr, col = COMP, border = "grey55", lwd = 0.7, ylim = c(0, 114),
+  bp <- barplot(pr, col = COMP, border = "grey55", lwd = 0.7, ylim = c(0, 108),
                 ylab = "", xlab = "", axes = FALSE, axisnames = FALSE)
   mtext("% of tumours", side = 2, line = par("mgp")[1], cex = PTm(SZ[["axis"]]), col = GL)
-  mtext("age at diagnosis (years)", side = 1, line = 3.2, cex = PTm(SZ[["axis"]]), col = GL)
+  mtext("age at diagnosis (years)", side = 1, line = 2.1, cex = PTm(SZ[["axis"]]), col = GL)
   # 2.3 pt under the plot region, not at y = -7 data units: in data units the labels sank onto the
   # axis title whenever the panel was drawn taller (the standalone panel file)
   text(bp, bot_y(2.3), c("<35", "35-\n39", "40-\n49", "50-\n69"), adj = c(0.5, 1), xpd = NA,
@@ -515,15 +503,15 @@ pA <- function(sub, ttl, note) {
   nlab <- sprintf("n=%d", nn)
   xc <- grconvertX(bp, "user", "inches") * 72; w <- wpt(nlab, SZ[["ann"]])
   stopifnot("panel A: the n= counts above the bars touch" = all(diff(xc) - (head(w, -1) + w[-1]) / 2 >= 2))
-  text(bp, 108.5, nlab, cex = PT(SZ[["ann"]]), col = "grey40")
-  panel_heading(ttl, sprintf("%s, trend p = %.2g", note, jt(as.integer(m), d$band)))
+  text(bp, 104, nlab, cex = PT(SZ[["ann"]]), col = "grey40")
+  panel_heading(ttl, sprintf("%s | trend p = %.2g", note, jt(as.integer(m), d$band)))
   # colour key for the three mTIL grades, drawn once, in the empty title row of the lower panel (between
   # the two panels), and asserted to fit between its subtitle and the top of its figure region
   if (ttl == "") {
     lv <- c("none or mild", "moderate", "strong")
     lin <- par("mai")[3] / par("mar")[3]                              # inches per margin line
     top_in <- grconvertY(par("usr")[4], "user", "inches")
-    yk <- grconvertY(top_in + 2.85 * lin, "inches", "user")   # title row, above the 7 pt subtitle
+    yk <- grconvertY(top_in + 1.75 * lin, "inches", "user")
     kargs <- list(x = mean(par("usr")[1:2]), y = yk, legend = lv, fill = COMP, border = "grey55",
                   horiz = TRUE, xjust = 0.5, yjust = 0.5, bty = "n", cex = PT(SZ[["ann"]]),
                   text.col = GT, xpd = NA, x.intersp = 0.4,
@@ -533,7 +521,7 @@ pA <- function(sub, ttl, note) {
     k_top <- (grconvertY(lg$rect$top, "user", "inches") - top_in) / lin
     stopifnot("panel A: the colour key is wider than the panel" =
                 lg$rect$w <= diff(grconvertX(c(0, 1), "nfc", "user")),
-              "panel A: the colour key touches the subtitle" = k_bot >= 1.75,
+              "panel A: the colour key touches the subtitle" = k_bot >= 1.05,
               "panel A: the colour key leaves its figure region" = k_top <= par("mar")[3] - 0.1)
     do.call(legend, kargs)
   }
@@ -589,7 +577,7 @@ age_box <- function(v, ylab, ttl, sub, letter = "") {
     rect(i - 0.23, bx[2], i + 0.23, bx[4], border = cols[i], lwd = 1.6)
     segments(i - 0.29, bx[3], i + 0.29, bx[3], lwd = 3, col = cols[i])
   }
-  axis(1, at = 1:2, labels = c("<40", "\u226540"), col = GA, col.ticks = GA, cex.axis = 0.72)
+  axis(1, at = 1:2, labels = c("<40", ">=40"), col = GA, col.ticks = GA, cex.axis = 0.72)
   axis(2, col = GA, col.ticks = GA)
   ttl_fit(paste0(letter, ttl), cex0 = 0.88)
   mtext(sub, side = 3, line = 0.35, cex = 0.60, col = GT, adj = 0)
@@ -597,7 +585,7 @@ age_box <- function(v, ylab, ttl, sub, letter = "") {
 
 pCstroma <- function() {
   age_box(100 * FD$stfrac, "stromal tissue area (%)", "Stromal tissue by age",
-          sprintf("median %.1f%% vs %.1f%%, p = %.2g",
+          sprintf("median %.1f%% vs %.1f%% | p = %.2g",
                   100 * median(FD$stfrac[FD$age2 == "<40"]),
                   100 * median(FD$stfrac[FD$age2 == ">=40"]), pws),
           letter = "C   ")
@@ -605,7 +593,7 @@ pCstroma <- function() {
 
 pCover <- function() {
   age_box(FD$delta, "visual minus digital-predicted", "Visual over-scoring by age",
-          sprintf("greater below age 40, p = %.2g", pwb))
+          sprintf("greater below age 40 | p = %.2g", pwb))
   abline(h = 0, col = "grey60", lty = 2)
 }
 
@@ -620,7 +608,7 @@ pDstroma <- function() {
   axis(2, at = y, labels = lab, las = 1, tick = FALSE, col.axis = GT, cex.axis = 0.7, line = -0.4)
   text(v + max(v) * 0.02, y, sprintf("%+.2f", v), adj = 0, cex = 0.62, col = GT)
   ttl_fit("D   Stromal area explains part of the visual age gradient")
-  mtext(sprintf("age difference per score, stromal area removes %.0f%%", g_rem),
+  mtext(sprintf("age difference per score | stromal area removes %.0f%%", g_rem),
         side = 3, line = 0.35, cex = 0.6, col = GT, adj = 0)
   mtext("age difference (SD of each score)", side = 1, line = 2.1, cex = 0.62, col = GL)
 }
@@ -655,7 +643,7 @@ pC1 <- function(k, first = FALSE) {
   text(bp, 2.4, sprintf("n=%d", nn[keep]), cex = 0.60, col = "grey40")
   title(main = paste0(if (first) "E   " else "", CSHORT[[k]]), cex.main = 0.9, font.main = 1,
         col.main = "grey15", adj = 0, line = 1.4)
-  mtext(sprintf("%s, trend p = %.2g", CSUB[[k]], pt$p.value), side = 3, line = 0.35,
+  mtext(sprintf("%s | trend p = %.2g", CSUB[[k]], pt$p.value), side = 3, line = 0.35,
         cex = 0.60, col = GT, adj = 0)
   legend("topright", bty = "n", cex = 0.60, text.col = GT,
          legend = sprintf("rho = %+.3f", ct$estimate))
@@ -681,7 +669,7 @@ forest <- function(D, hr, lo, hi, cols, ttl, sub, xlim, at, showp, padbottom = 0
 }
 pD <- function() { par(mai = FOREST_MAI$B)
   xr <- forest(CE, "aHR","alo","ahi", ifelse(CE$kind == "vis", VIS, DIG),
-         "B   BCSS: after adjustment", "early stage I-IIa, full clinical model",
+         "B   BCSS: after adjustment", "early stage I-IIa | full clinical model",
          # x range c(0.40, 2.1): the p column is in the margin, so the upper bound only has to hold the widest
          # interval. The lower bound is set so that the CD8-stroma interval, which starts at 0.416, is not clipped.
          c(0.40, 2.1), c(0.5, 1, 2), "ap", padbottom = 0.9)
@@ -735,7 +723,7 @@ mye_panel <- function(en, letter = "") {
   row_labels(y, E$lab)
   p_column(y, fmt_pfg(E$ap), header = first, wref = fmt_pfg(MYE$ap))
   # the title starts at the column's left edge like every other panel's
-  if (first) panel_heading(paste0(letter, "   Myeloid populations"), "early stage I-IIa, full clinical model")
+  if (first) panel_heading(paste0(letter, "   Myeloid populations"), "early stage I-IIa | full clinical model")
   # endpoint label: 4 pt above the plot region, starting at its left edge
   text(grconvertX(0, "npc", "user"), top_y(4), sprintf("%s, %d events", en, E$ev[1]),
        adj = c(0, 0), cex = PT(SZ[["endpoint"]]), col = GT, font = 3, xpd = NA)
@@ -748,23 +736,19 @@ mye_panel <- function(en, letter = "") {
 pE <- function() { par(mai = FOREST_MAI$D)
   forest(AG, "HR","lo","hi", c(VIS, VIS), "D   BCSS by age",
          # xlim holds the crude CI of the age effect, which reaches 3.82 in early stage disease
-         "age <40 vs \u226540, stage I-IIa", c(0.75, 4.8), c(1, 2, 4), "p") }
+         "age <40 vs >=40 | stage I-IIa", c(0.75, 4.8), c(1, 2, 4), "p") }
 
 # ---- column plan for the published figure, in printed points ---------------------
 # Each forest's margins are measured from its own row labels and p values (forest_mai), plus an
 # inset from the column edge, so no label can reach a neighbouring panel. The inset is the gutter: it
 # shows which panel a number belongs to.
-# Two columns over four rows: on the left the two halves of A above the two halves of C, on the right
-# B above D, each spanning two rows, so that every label is at least 7 pt. Widths sum to the 510 pt
-# (180 mm) page width.
-COLW <- c(A = 215, B = 295, C = 215, D = 295)
-ROWH <- c(167, 172, 125, 127)                       # pt, four rows, total 586 pt = 207 mm
+COLW <- c(A = 118, B = 142, C = 126, D = 124)       # sums to the 510 pt (180 mm) page width
 # gutters: B's p column to C's labels 11 + 11 pt, C's p column to D's labels 10 + 10 pt
 FOREST_MAI <- list(
-  B  = forest_mai(CE$lab,  fmt_p3(CE$ap),  inset_l = 10, inset_r = 11, bottom = 4.0 * LN, top = 3.4 * LN),
-  C1 = forest_mai(MYE$lab, fmt_pfg(MYE$ap), inset_l = 11, inset_r = 10, bottom = 1.6 * LN, top = 40),
+  B  = forest_mai(CE$lab,  fmt_p3(CE$ap),  inset_l = 10, inset_r = 11, bottom = 4.0 * LN, top = 3.0 * LN),
+  C1 = forest_mai(MYE$lab, fmt_pfg(MYE$ap), inset_l = 11, inset_r = 10, bottom = 1.6 * LN, top = 31.5),
   C2 = forest_mai(MYE$lab, fmt_pfg(MYE$ap), inset_l = 11, inset_r = 10, bottom = 4.0 * LN, top = 2.0 * LN),
-  D  = forest_mai(AG$lab,  fmt_p3(AG$p),   inset_l = 10, inset_r = 6, bottom = 4.0 * LN, top = 3.4 * LN))
+  D  = forest_mai(AG$lab,  fmt_p3(AG$p),   inset_l = 10, inset_r = 2, bottom = 4.0 * LN, top = 3.0 * LN))
 local({
   pw <- c(B = COLW[["B"]], C = COLW[["C"]], D = COLW[["D"]]) -
         72 * c(sum(FOREST_MAI$B[c(2, 4)]), sum(FOREST_MAI$C1[c(2, 4)]), sum(FOREST_MAI$D[c(2, 4)]))
@@ -780,22 +764,23 @@ for (dv in c("pdf","png")) {
   fn <- file.path(FIGDIR, paste0("Supplementary_Figure_5.", dv))
   # Supplementary Figure 5: A = mTIL composition by age, B = BCSS after adjustment, C = myeloid
   # populations on both endpoints, D = BCSS by age. Other panels are built below as individual files.
-  # Layout: two columns over four rows. Panel A (all stages and early stage) and panel C (DDFS and BCSS)
-  # are each two stacked sub-panels in the left column, which also aligns their y axes. B and D each
-  # span the same two rows in the right column.
+  # Layout: four columns over two rows. Panel C is two stacked sub-panels (DDFS and BCSS), so it needs a
+  # column of its own with a row for each half. A fifth column does not fit: at 180 mm five columns give
+  # ~36 mm each, while these panels carry label margins of 5.6-8.2 lines (17-25 mm at this pointsize),
+  # which do not shrink with the column. Panel A therefore stacks its two halves (all stages and
+  # early stage), which also aligns their y axes. The figure is taller because a stacked column needs
+  # the height.
   # par(cex = 1) must stay after layout(): on a grid larger than 2x2, layout() rescales every
   # panel's cex to 0.66 without a warning.
-  SUPP3_H <- sum(ROWH) / 72
+  SUPP3_H <- 6.7 * (FIG_WIDTH_IN / 10.2)
   # the PNG preview is drawn by cairo too (type = "cairo"), so it has the PDF's font metrics. R's
-  # default PNG device on macOS (Quartz) measures Helvetica differently.
+  # default PNG device on macOS (Quartz) measures Helvetica differently
   reset_metric_cache()               # see reset_metric_cache(): a cairo PNG and PDF can share a stale "M"
   if (dv == "pdf") cairo_pdf(fn, width = FIG_WIDTH_IN, height = SUPP3_H, pointsize = SUPP2_PS) else png(fn, width = FIG_WIDTH_IN, height = SUPP3_H, units = "in", res = 300, pointsize = SUPP2_PS, type = "cairo")
-  layout(matrix(c(1, 3,
-                  2, 3,
-                  4, 6,
-                  5, 6), nrow = 4, byrow = TRUE),
-         heights = ROWH / 72,
-         # widths in points (COLW, above). The forests' margins are measured.
+  layout(matrix(c(1, 3, 4, 6,
+                  2, 3, 5, 6), nrow = 2, byrow = TRUE),
+         # widths in points (COLW, above). Panel A needs 118 pt for its early-stage subtitle at 5.2 pt. The
+         # forests' margins are measured.
          widths = COLW)
   par(mgp = c(2.4, 0.5, 0), tcl = -0.22, cex.axis = 0.8, cex.lab = 0.84,
       col.axis = GT, col.lab = GL, family = "", cex = 1)
@@ -870,7 +855,7 @@ stopifnot(all(is.finite(c(bcy, met, tcg, scb))))
 
 ## ---- A. patient flow -------------------------------------------------------------------
 # Sizes and spacing. Every string is sized in true points through PT() and asserted to fit its box,
-# nothing is shrunk below the 7 pt floor, the script stops instead.
+# nothing is shrunk below the 5 pt floor, the script stops instead.
 # Letter spacing: a cairo build with Pango rounds every glyph position to a whole point, which at 4-5 pt
 # type moves letters by up to an eighth of their size. A cairo + FreeType build places them exactly, and
 # assert_true_letter_spacing() in figure_palette.R refuses to draw with the wrong build.
@@ -880,8 +865,8 @@ GS <- "grey30"                 # small running text
 SPINE <- list(
   list("Swedish population-based registry", "22,017", "invasive breast cancer 1992-2005, age ≤69"),
   list("Age-stratified sampling frame", "1,171",
-       expression(paste(italic("<35"), ": 471, ", italic("35-39"), ": 200, ",
-                        italic("40-49"), ": 200, ", italic("50-69"), ": 300"))),
+       expression(paste(italic("<35"), ": 471  |  ", italic("35-39"), ": 200  |  ",
+                        italic("40-49"), ": 200  |  ", italic("50-69"), ": 300"))),
   list("Complete clinical data", "1,120", "patient, tumour, treatment, follow-up to 2020"),
   list("Tumour tissue arrayed", "983", "tissue microarrays, centrally evaluated"),
   list("Study cohort", "832", "complete multiplex immune counts, stage I-III"))
@@ -895,7 +880,7 @@ BRANCH <- list(list("Luminal A+B, all stages", "485", "125 distant recurrences")
 # strwidth() answers in points. Every string is measured against the box it goes in, in the face it is
 # drawn in: text() overplots in silence.
 box <- function(xl, yc, w, h, title, n = "", sub = NULL, fill = BOXF, border = BOXB, lwd = 1.1,
-                tpt = TYPE[["annot"]]) {
+                tpt = 5.5) {
   rect(xl, yc - h/2, xl + w, yc + h/2, col = fill, border = border, lwd = lwd)
   pad <- 5; inner <- w - 2*pad
   nlab <- if (nzchar(n)) sprintf("n = %s", n) else ""
@@ -907,23 +892,23 @@ box <- function(xl, yc, w, h, title, n = "", sub = NULL, fill = BOXF, border = B
   yt <- yc + h/2 - pad - 2.4
   text(xl + pad, yt, title, adj = 0, cex = PT(tpt), font = 2, col = "grey12")
   if (nzchar(nlab)) text(xl + w - pad, yt, nlab, adj = 1, cex = PT(tpt), font = 2, col = ACC)
-  for (k in seq_along(sub)) {                       # caption lines, bottom-aligned, 7 pt
+  for (k in seq_along(sub)) {                       # caption lines, bottom-aligned, 5 pt
     s <- sub[k]
-    if (strwidth(s, cex = PT(TYPE[["annot"]])) > inner) stop("caption does not fit its box at 7 pt: ", deparse(s)[1])
-    text(xl + pad, yc - h/2 + pad + 2.2 + (length(sub) - k) * 9.2, s, adj = 0,
-         cex = PT(TYPE[["annot"]]), col = GS)
+    if (strwidth(s, cex = PT(5)) > inner) stop("caption does not fit its box at 5 pt: ", deparse(s)[1])
+    text(xl + pad, yc - h/2 + pad + 2.2 + (length(sub) - k) * 7.2, s, adj = 0,
+         cex = PT(5), col = GS)
   }
 }
 arrow <- function(x, y0, y1) arrows(x, y0, x, y1, length = 0.07, angle = 22, col = GB, lwd = 1.1)
 
 pA <- function() {
-  par(mar = c(0.2, 0.8, 2.2, 0.8)); plot.new()   # 6 pt clear of the page edge
+  par(mar = c(0.2, 0.2, 1.6, 0.2)); plot.new()
   W <- par("pin")[1] * 72; H <- par("pin")[2] * 72
   plot.window(xlim = c(0, W), ylim = c(0, H), xaxs = "i", yaxs = "i")
-  n <- length(SPINE); BW <- 340; BH <- 30; XL <- (W - BW) / 2; CX <- XL + BW/2   # wider boxes, flow centred on the page
-  BHb <- 40; tail <- 9 + 9 + BHb + 14                 # connector, branch boxes, their label
+  n <- length(SPINE); BW <- 132; BH <- 24; XL <- 2; CX <- XL + BW/2
+  BHb <- 31; tail <- 9 + 9 + BHb + 16                 # connector, branch boxes, their label
   gapy <- (H - 8 - n*BH - tail) / (n - 1)
-  stopifnot("panel A is too short for its arrows and drop-out notes" = gapy >= 20)
+  stopifnot("panel A is too short for its arrows and drop-out notes" = gapy >= 18)
   ys <- H - 8 - BH/2 - (seq_len(n) - 1) * (BH + gapy)
   for (i in seq_len(n)) {
     s <- SPINE[[i]]; last <- i == n
@@ -935,14 +920,14 @@ pA <- function() {
       if (nzchar(DROP[i+1])) {
         ym <- (ys[i] - BH/2 + ys[i+1] + BH/2)/2
         segments(CX, ym, CX + 9, ym, col = GB, lwd = 0.9, lty = 3)
-        stopifnot("a drop-out note runs off panel A" = CX + 11 + strwidth(DROP[i+1], cex = PT(TYPE[["annot"]])) <= W)
-        text(CX + 11, ym, DROP[i+1], adj = 0, cex = PT(TYPE[["annot"]]), col = GS)
+        stopifnot("a drop-out note runs off panel A" = CX + 11 + strwidth(DROP[i+1], cex = PT(5)) <= W)
+        text(CX + 11, ym, DROP[i+1], adj = 0, cex = PT(5), col = GS)
       }
     }
   }
   # the two analysis populations. Their boxes share the panel width, so each caption takes two
   # lines ("n = 485" / "125 distant recurrences"): on one line it needed 3.6 pt type to fit.
-  BWb <- (BW - 6) / 2                               # the two branch boxes span the same width as the spine boxes
+  BWb <- min((W - XL - 2 - 6) / 2, 84)             # capped, so a wider panel (the Bv2 sheet) still works
   xl <- c(XL, XL + BWb + 6); xc <- xl + BWb/2
   ybar <- ys[n] - BH/2 - 9; yb <- ybar - 9 - BHb/2
   stopifnot("the spine must sit between the two branch boxes" = xc[1] < CX && CX < xc[2])
@@ -951,10 +936,10 @@ pA <- function() {
   for (k in 1:2) {
     arrow(xc[k], ybar, yb + BHb/2)
     b <- BRANCH[[k]]
-    box(xl[k], yb, BWb, BHb, b[[1]], "", c(sprintf("n = %s", b[[2]]), b[[3]]))
+    box(xl[k], yb, BWb, BHb, b[[1]], "", c(sprintf("n = %s", b[[2]]), b[[3]]), tpt = 5.2)
   }
-  text(mean(xc), yb - BHb/2 - 9, "analysis populations", cex = PT(TYPE[["annot"]]), col = GT, font = 3)
-  mtext("A   Patient flow", side = 3, line = 0.4, cex = cex_for("panel_title"), font = 2, col = "grey10", adj = 0)
+  text(mean(xc), yb - BHb/2 - 9, "analysis populations", cex = PT(5), col = GT, font = 3)
+  mtext("A   Patient flow", side = 3, line = 0.2, cex = 1.02, font = 2, col = "grey10", adj = 0)
 }
 
 ## ---- B. the four cohorts, side by side ---------------------------------------------------
@@ -970,7 +955,7 @@ LANES <- list(
   # in the Figure 3 and 4 forests is redundant here because this table has its own modality column.
   list("Study cohort (BCY)", "multiplex immunofluorescence", "Luminal A+B",
        "stage I-IIa", "DDFS", sprintf("%d / %d", bcy[1], bcy[2]), TRUE,
-       "this study, Swedish population-based cohort, 1992-2005"),
+       "this study; Swedish population-based cohort, 1992-2005"),
   list("METABRIC", "Illumina HT-12 microarray", "luminal, HER2- by IHC/FISH",
        "stage I-II", "RFS", sprintf("%d / %d", met[1], met[2]), FALSE,
        "cBioPortal release of the METABRIC study"),
@@ -978,11 +963,11 @@ LANES <- list(
   # to stage I-II leaves 41 of 75 events. The legend explains it.
   list("TCGA-BRCA", "RNA-seq (TPM)", "luminal, ERBB2-low proxy",
        "all stages", "PFI", sprintf("%d / %d", tcg[1], tcg[2]), FALSE,
-       "GDC expression, Pan-Cancer Clinical Data Resource for outcome"),
+       "GDC expression; Pan-Cancer Clinical Data Resource for outcome"),
   # The stage rule is taken from SCANB_POP_LABEL, so it cannot drift from the analysis.
   list("SCAN-B", "RNA-seq (FPKM)", "luminal, ER+/HER2-",
        SCANB_POP_LABEL, SCANB_ENDPOINT_KEY, sprintf("%d / %d", scb[1], scb[2]), FALSE,
-       "Mendeley 10.17632/yzxtxn4nmd, age from GEO GSE202203"),
+       "Mendeley 10.17632/yzxtxn4nmd; age from GEO GSE202203"),
   # n here is the Figure 2B population, not a survival population, because this modality is never
   # entered into a survival model. The "-" in the events column says so.
   list("TCGA-BRCA (H&E)", "H&E morphology, deep learning", "luminal, ERBB2-low proxy",
@@ -991,15 +976,15 @@ LANES <- list(
 HDR <- c("cohort", "modality", "eligibility", "stage rule", "endpoint", "n / events")
 
 pB <- function() {
-  par(mar = c(0.2, 0.8, 2.2, 0.8))   # 6 pt clear of the page edge
+  par(mar = c(0.2, 0.2, 1.6, 0.2))
   # ylim runs below zero to leave room for the five cohort lanes and the four footer lines.
-  plot(NA, xlim = c(0, 100), ylim = c(-2.9, 12), axes = FALSE, xlab = "", ylab = "")
+  plot(NA, xlim = c(0, 100), ylim = c(-1.6, 12), axes = FALSE, xlab = "", ylab = "")
   # Column positions are measured, not fixed: widths come from strwidth() on the actual strings, headers
   # included, in the face each column is drawn in, with the slack spread evenly and the last column
-  # right-aligned. All cells are drawn at the annotation size (7 pt). If a string does not fit, the
+  # right-aligned. Sizes are true points and never shrunk under 5 pt. If a string does not fit, the
   # script stops and says so. An assertion below refuses to draw a panel whose columns touch, because
   # text() overplots in silence.
-  CEXH <- PT(TYPE[["annot"]]); CEXC <- rep(PT(TYPE[["annot"]]), 6); BOLD <- c(TRUE, FALSE, FALSE, TRUE, FALSE, TRUE)
+  CEXH <- PT(5.0); CEXC <- c(PT(5.6), rep(PT(5.2), 5)); BOLD <- c(TRUE, FALSE, FALSE, TRUE, FALSE, TRUE)
   colw <- function(j, cx) max(strwidth(HDR[j], cex = CEXH, font = 3),
                               strwidth(vapply(LANES, function(L) as.character(L[[j]]), ""), cex = cx,
                                        font = if (BOLD[j]) 2 else 1))
@@ -1011,7 +996,7 @@ pB <- function() {
     if (need <= avail || min(CEXC) * SHRINK * 0.99 < PT(TYPE_FLOOR)) break
     SHRINK <- SHRINK * 0.99
   }
-  stopifnot("panel B columns do not fit at the annotation size: shorten a string or widen the panel" = need <= avail)
+  stopifnot("panel B columns do not fit at 5 pt: shorten a string or widen the panel" = need <= avail)
   CEXC <- CEXC * SHRINK
   gut <- 1.6 + (avail - need) / 4
   xs <- numeric(6); xs[1] <- 1
@@ -1037,18 +1022,18 @@ pB <- function() {
     text(xs[5], y + 0.28, L[[5]], adj = 0, cex = CEXC[5], col = GT)
     text(xs[6], y + 0.28, L[[6]], adj = 1, cex = CEXC[6], font = 2, col = ACC)
     # the data source, second line under the cohort name
-    stopifnot("a data-source line runs off panel B" = xs[1] + strwidth(L[[8]], cex = PT(TYPE[["annot"]])) <= 99)
-    text(xs[1], y - 0.50, L[[8]], adj = 0, cex = PT(TYPE[["annot"]]), col = GS)
+    stopifnot("a data-source line runs off panel B" = xs[1] + strwidth(L[[8]], cex = PT(5)) <= 99)
+    text(xs[1], y - 0.42, L[[8]], adj = 0, cex = PT(5), col = GS)
     segments(0, y - 0.98, 100, y - 0.98, col = "grey88", lwd = 0.7)
   }
   # The footer must agree with the table row above it on the stage rule. Every SCAN-B row here is the
-  # distant relapse-free interval (DRFi), RFi is the broader endpoint, reported separately in the
-  # Supplement, and the two must not be conflated. The footer is wrapped by measurement at 7 pt, not
+  # distant relapse-free interval (DRFi). RFi is the broader endpoint, reported separately in the
+  # Supplement, and the two must not be conflated. The footer is wrapped by measurement at 5 pt, not
   # broken by hand and shrunk, so that it keeps one size and no line is clipped. Clauses are separated
   # by full stops.
   FOOT_TXT <- c(
-    paste("DDFS (distant disease-free survival), RFS (relapse-free survival),",
-          "PFI (progression-free interval) and DRFi (distant recurrence-free interval).",
+    paste("DDFS distant disease-free survival | RFS relapse-free survival |",
+          "PFI progression-free interval | DRFi distant relapse-free interval.",
           "All four are recurrence endpoints. In SCAN-B the broader relapse-free interval",
           "(RFi) is reported beside DRFi in the Supplement."),
     sprintf(paste("Stage rules differ because each cohort records stage differently.",
@@ -1063,18 +1048,18 @@ pB <- function() {
     }
     c(out, cur)
   }
-  FOOT_L <- lapply(FOOT_TXT, wrap, cex = PT(TYPE[["annot"]]), maxw = 96); FOOT <- unlist(FOOT_L)
-  pitch <- 9.4 / (par("pin")[2] * 72 / diff(par("usr")[3:4]))      # 9.4 pt between baselines
+  FOOT_L <- lapply(FOOT_TXT, wrap, cex = PT(5), maxw = 96); FOOT <- unlist(FOOT_L)
+  pitch <- 7.6 / (par("pin")[2] * 72 / diff(par("usr")[3:4]))      # 7.6 pt between baselines
   para  <- rep(seq_along(FOOT_L), lengths(FOOT_L))                 # half a line between the two notes
   yfoot <- 1.0 - (seq_along(FOOT) - 1) * pitch - (para - 1) * pitch * 0.5
-  stopifnot("footer lines do not fit the panel at the annotation size" = max(strwidth(FOOT, cex = PT(TYPE[["annot"]]))) <= 97,
+  stopifnot("footer lines do not fit the panel at 5 pt" = max(strwidth(FOOT, cex = PT(5))) <= 97,
             "the footer runs off the bottom of panel B" = min(yfoot) - pitch/2 >= par("usr")[3],
             "the footer still calls SCAN-B unrestricted while its row says otherwise" =
               !grepl("unrestricted", SCANB_POP_LABEL))
-  text(2, yfoot, FOOT, adj = 0, cex = PT(TYPE[["annot"]]), col = GT)
+  text(2, yfoot, FOOT, adj = 0, cex = PT(5), col = GT)
   stopifnot("the last cohort row now overlaps the footer" =
               (ytop - (length(LANES) - 1) * 1.92 - 0.85 - 0.98) > 1.0 + 0.30)
-  mtext("B   Cohorts, sources, eligibility and endpoints", side = 3, line = 0.4, cex = cex_for("panel_title"),
+  mtext("B   Cohorts, sources, eligibility and endpoints", side = 3, line = 0.2, cex = 1.02,
         font = 2, col = "grey10", adj = 0)
 }
 
@@ -1139,14 +1124,13 @@ pB_v2 <- function() {
 
 
 dir.create("output/figures", showWarnings = FALSE, recursive = TRUE)
-FS5_H <- 7.55   # inches (180 mm wide x 192 mm)
 assert_true_letter_spacing()        # stops here if this R would round letter positions
 for (dv in c("pdf", "png")) {
   fn <- file.path("output/figures", paste0("FS5_cohorts_and_flow.", dv))
-  if (dv == "pdf") cairo_pdf(fn, width = FIG_WIDTH_IN, height = FS5_H, pointsize = TYPE_BASE) else
-    png(fn, width = FIG_WIDTH_IN, height = FS5_H, units = "in", res = 300, pointsize = TYPE_BASE)
-  # panel A above panel B, heights in inches of the 180 mm wide page
-  layout(matrix(1:2, ncol = 1), heights = c(4.65, 2.9))   # stacked so every label is 7 pt or more
+  if (dv == "pdf") cairo_pdf(fn, width = FIG_WIDTH_IN, height = 7.9*(FIG_WIDTH_IN/12.6), pointsize = TYPE_BASE) else
+    png(fn, width = FIG_WIDTH_IN, height = 7.9*(FIG_WIDTH_IN/12.6), units = "in", res = 300, pointsize = TYPE_BASE)
+  # widths in inches of the 180 mm page: panel B needs 4.7 in to hold six columns at 5 pt
+  layout(matrix(1:2, nrow = 1), widths = c(2.38, 4.70))
   pA(); pB(); dev.off()
 }
 dir.create("output/figures", showWarnings = FALSE, recursive = TRUE)
@@ -1154,14 +1138,14 @@ dir.create("output/figures", showWarnings = FALSE, recursive = TRUE)
 file.copy("output/figures/FS5_cohorts_and_flow.pdf",
           "output/figures/Supplementary_Figure_1.pdf", overwrite = TRUE)
 # ---- the alternative, panel B replaced by the lanes design --------------------------------
-for (dv in if (identical(Sys.getenv("BCY_BV2"), "1")) c("pdf", "png") else character()) {   # built only on request (BCY_BV2=1), it is not a submission file
+for (dv in c("pdf", "png")) {
   fn <- file.path("output/figures", paste0("FS5_cohorts_and_flow_Bv2.", dv))
   if (dv == "pdf") cairo_pdf(fn, width = 13.4, height = 5.6, pointsize = 10) else
     png(fn, width = 13.4, height = 5.6, units = "in", res = 300, pointsize = 10)
   layout(matrix(1:2, nrow = 1), widths = c(1, 1.5))
   pA(); pB_v2(); dev.off()
 }
-# The alternative panel is written only to output/figures, and only when BCY_BV2=1. It is not a
+# The alternative panel is written only to output/figures and rebuilt on every run. It is not a
 # submission file.
 cat("wrote output/figures/FS5_cohorts_and_flow.{pdf,png}\n")
 cat("  -> output/figures/FS5_cohorts_and_flow_Bv2.pdf  (alternative panel B, lanes design,\n")
@@ -1177,7 +1161,7 @@ local({
 # (Subtype_BCY21), whole cohort, unclassified tumours not shown, on the corrected times to death.
 # Drawn in the figure palette (SUBTYPE_COLORS) at the type sizes of figure_palette.R.
 # Writes output/figures/FS1_panels/Supp2C_bcss_by_subtype.pdf/.png (standalone panel), Supp2C_overlay.pdf
-# (transparent 510 x 335 pt page, 180 mm wide, with the panel and the panel letters B and C) and
+# (transparent 1000 x 650 pt page with the panel inside a white box) and
 # output/tables/FS1b_supp2C_bcss_by_subtype.tsv (n, events, 10- and 20-y BCSS per subtype).
 suppressWarnings(suppressMessages({ library(foreign); library(survival); library(data.table) }))
 d <- suppressWarnings(read.spss("data/bcy_mif/BCY_workingr_832_updated_211024.sav",
@@ -1222,29 +1206,27 @@ draw_km <- function(cx_tick, cx_lab, cx_leg, lwk, pt_cex) {
 }
 
 dir.create("output/figures/FS1_panels", showWarnings = FALSE, recursive = TRUE)
-# ---- standalone panel, at print size of the box it fills (225 x 165 pt on the 510 x 335 pt page) ------------
-W_IN <- 225 / 72; H_IN <- 165 / 72
+# ---- standalone panel, at print size of the box it replaces (374 x 285 pt at page scale 0.51) ------
+W_IN <- 374 / 72 * 0.51; H_IN <- 285 / 72 * 0.51
 for (dev in c("pdf", "png")) {
   fn <- sprintf("output/figures/FS1_panels/Supp2C_bcss_by_subtype.%s", dev)
   if (dev == "pdf") cairo_pdf(fn, width = W_IN, height = H_IN, pointsize = TYPE_BASE) else
     png(fn, width = W_IN, height = H_IN, units = "in", res = 300, pointsize = TYPE_BASE)
-  par(mar = c(3.4, 4.2, 0.6, 0.6), mgp = c(2.2, 0.6, 0))
+  par(mar = c(3.2, 4.0, 0.6, 0.6), mgp = c(2, 0.6, 0))
   draw_km(cex_for("tick"), cex_for("axis_title"), cex_for("annot"), 1.6, 0.45)
   dev.off()
 }
-# ---- overlay page, transparent, 510 x 335 pt = 180 mm wide, 1:1 with the printed page ----------------
-# The page is drawn at its final printed size, so sizes here are the palette's true points.
-PW <- 510; PH <- 335
-cairo_pdf("output/figures/FS1_panels/Supp2C_overlay.pdf", width = PW / 72, height = PH / 72,
-          pointsize = TYPE_BASE, bg = "transparent")
+# ---- overlay page, transparent, 1000 x 650 pt, the panel drawn inside a white box ------------
+# The page is delivered at 180 mm, i.e. scaled by 510/1000 = 0.51, so every size here is divided by
+# 0.51 to print at the palette's sizes (tick 6.0 pt -> 11.8 pt on the page).
+SC <- 1 / 0.51
+cairo_pdf("output/figures/FS1_panels/Supp2C_overlay.pdf", width = 1000 / 72, height = 650 / 72,
+          pointsize = TYPE_BASE * SC, bg = "transparent")
 par(fig = c(0, 1, 0, 1), mar = c(0, 0, 0, 0))
-plot(NA, xlim = c(0, PW), ylim = c(0, PH), xaxs = "i", yaxs = "i", axes = FALSE, xlab = "", ylab = "")
-par(fig = c(272 / PW, 497 / PW, 20 / PH, 185 / PH), new = TRUE, mar = c(3.4, 4.2, 0.6, 0.6), mgp = c(2.2, 0.6, 0))
-draw_km(cex_for("tick"), cex_for("axis_title"), cex_for("annot"), 1.6, 0.45)
-# panel letters B (the matrix) and C: bold 9 pt like the other figures
-par(fig = c(0, 1, 0, 1), new = TRUE, mar = c(0, 0, 0, 0))
-plot(NA, xlim = c(0, PW), ylim = c(0, PH), xaxs = "i", yaxs = "i", axes = FALSE, xlab = "", ylab = "")
-text(c(6, 262), 178, c("B", "C"), adj = c(0, 0), font = 2, cex = cex_for("panel_letter"), col = "grey10")
+plot(NA, xlim = c(0, 1000), ylim = c(0, 650), xaxs = "i", yaxs = "i", axes = FALSE, xlab = "", ylab = "")
+rect(535, 40, 960, 325, col = "white", border = NA)                # white box over the area of the panel
+par(fig = c(585 / 1000, 945 / 1000, 62 / 650, 318 / 650), new = TRUE, mar = c(3.2, 4.0, 0.6, 0.6), mgp = c(2, 0.6, 0))
+draw_km(cex_for("tick"), cex_for("axis_title"), cex_for("annot"), 1.6 * SC, 0.45)
 dev.off()
 cat("wrote output/figures/FS1_panels/Supp2C_bcss_by_subtype.{pdf,png} and Supp2C_overlay.pdf\n")
 })

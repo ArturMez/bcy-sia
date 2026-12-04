@@ -611,7 +611,7 @@ stopifnot(nrow(FR) == 369L, sum(FR$ddfs_e) == 70L,
           abs(SD_832 - 0.2920) < 5e-4, abs(SD_369 - 0.2657) < 5e-4)
 
 ## =====================================================================================
-## HELPERS
+## FUNCTIONS
 ## =====================================================================================
 CLIN_Y <- c("El","St","Sy","Dm")            # within an age stratum, age is constant
 CLIN_A <- c("age2","El","St","Sy","Dm")     # across ages
@@ -1045,7 +1045,7 @@ cat(sprintf("wrote %s\n", file.path(OUTDIR, "F111_ki67_scale_verification.tsv"))
 
 # ---- step_F4_build_figure4.R: Figure 4 -----------------------------------------------------------------
 local({
-# Builds Main Figure 4, "What SIA adds where current practice cannot discriminate": four panels, A, B and C above and D below.
+# Builds Main Figure 4, "What SIA adds where current practice cannot discriminate": four panels in one row, formally like Figure 3.
 # A: proliferation flags nearly every young woman. B: within young patients Ki67 carries no prognostic information while SIA does. Both
 # strata are shown, and the Ki67-by-age interaction (p = 0.124) does not support a claim of different effect by age.
 # C: Kaplan-Meier ten-year recurrence by SIA tertile in the 116 young women with Ki67 >14% (43% vs 17%), asserted against F73_ki67_high_young_sia_tertiles.tsv.
@@ -1067,14 +1067,14 @@ GA <- "grey70"; GT <- "grey25"; NAVY <- INK_ACCENT
 SIAC <- SIA_COLOR; KI67C <- PROLIF_COLOR; TCOL <- SIA_TERTILE_COLORS
 lighten <- function(col, f = 0.45) { v <- col2rgb(col); v <- v + (255 - v) * f
                                      rgb(v[1], v[2], v[3], maxColorValue = 255) }
-CX <- cex_for("tick"); CXM <- cex_for("panel_title"); CXS <- cex_for("annot"); LWF <- 2.2; LWK <- 2.6   # LWF matches Figure 3
+CX <- 0.92; CXM <- 1.00; CXS <- 0.80; LWF <- 2.2; LWK <- 2.6   # LWF matches Figure 3
 # Type sizes are set in true points through PT(), which refuses anything under TYPE_FLOOR. The cex constants above are
-# the palette's tick (7 pt), panel-title (8 pt) and annotation (7 pt) sizes and are asserted below. The title shrink in
-# ttl() stops at TYPE_FLOOR. Overlaps are avoided by placing text, and asserted (text against curves, p values against
-# intervals), because text() and mtext() overplot without a warning.
+# 6.4 pt (CX), 7.0 pt (CXM) and 5.6 pt (CXS) at device pointsize 7 and are asserted below. The title shrink in ttl()
+# stops at 5 pt. Overlaps are avoided by placing text, and asserted (text against curves, p values against intervals),
+# because text() and mtext() overplot without a warning.
 PT <- function(pt, what = "text") { check_type(pt, what); pt / par("ps") }   # cex for a true point size
 stopifnot("a cex constant is below the type floor" =
-            TYPE_BASE * c(CX, CXM, CXS) >= TYPE_FLOOR)
+            TYPE_BASE * c(CX, CXM, CXS, CXS * 0.95, CXS * 0.9) >= TYPE_FLOOR)
 # where a left- or right-adjusted label sits on the page, in inches, so it can be tested against
 # lines and points. The vertical extent allows for descenders (g, p, y) below the centred line.
 lab_box <- function(x, y, s, cex, font = 1, adj = 0, pad_pt = 0.8, desc = 0.45) {
@@ -1118,21 +1118,21 @@ hits_line <- function(b, x, y, lwd = 1) {
 }
 # The panel letter stands apart from the title: it sits at the figure region's left edge, in the label margin, and the
 # title keeps the plot region's left edge (as in step_F3_build_figure3.R).
-CXL <- cex_for("panel_letter")
+CXL <- 1.28
 ttl <- function(letter, main, sub) {
   if (nzchar(letter))
-    mtext(letter, side = 3, line = 1.6 - 0.12, cex = CXL, font = 2, col = "grey10", adj = 0,
+    mtext(letter, side = 3, line = 1.05 - 0.12, cex = CXL, font = 2, col = "grey10", adj = 0,
           at = grconvertX(0.012, from = "nfc", to = "user"), xpd = NA)
   # The title is measured and shrunk to fit its panel, because mtext() clips nothing and warns about nothing.
   .avail <- par("pin")[1] + par("mai")[4]
   .cm <- CXM
-  # The shrink stops at the 7 pt floor, and the script stops if the title still does not fit.
+  # The shrink stops at the 5 pt floor, and the script stops if the title still does not fit.
   while (nzchar(main) && strwidth(main, units = "inches", cex = .cm) > .avail * 0.98 &&
          .cm * 0.96 * par("ps") >= TYPE_FLOOR) .cm <- .cm * 0.96
   if (nzchar(main) && strwidth(main, units = "inches", cex = .cm) > .avail * 0.98)
     stop(sprintf("panel %s title '%s' does not fit its panel at %.1f pt", letter, main, .cm * par("ps")))
-  mtext(main, side = 3, line = 1.6, cex = .cm, col = "grey10", adj = 0)
-  mtext(sub, side = 3, line = 0.4, cex = CXS, col = GT, adj = 0)
+  mtext(main, side = 3, line = 1.05, cex = .cm, col = "grey10", adj = 0)
+  mtext(sub, side = 3, line = 0.15, cex = CXS, col = GT, adj = 0)
 }
 # What is shown: the percentage change in SIA's own hazard ratio when the comparator enters the model. Near zero means
 # SIA's effect is untouched by proliferation. A large positive value would mean proliferation explained part of it.
@@ -1146,7 +1146,7 @@ OR <- fread("output/tables/F61_orthogonality.tsv")
 
 ## ---- A. proliferation cannot discriminate among the young --------------------------------
 pA <- function(letter = "A") {
-  par(mar = c(4.0, 4.6, 3.6, 1.0))
+  par(mar = c(3.0, 3.9, 2.6, 1.0))
   # ">=40" is the value stored in F61_ki67_by_age.tsv and is only matched, never printed. The printed label uses the true
   # sign, U+2265, which needs the UTF-8 locale asserted above.
   KA[, ord := match(age2, c("<40", ">=40"))]
@@ -1161,9 +1161,9 @@ pA <- function(letter = "A") {
   # The group sizes sit under the age labels, because "n = 144" is wider than the bar. The axis title is on line 1.8,
   # where panels B and D carry theirs.
   stopifnot("an n label no longer fits under its age label" =
-              strwidth(sprintf("n = %d", KA$n[1]), units = "inches", cex = CXS) <
+              strwidth(sprintf("n = %d", KA$n[1]), units = "inches", cex = CXS * 0.95) <
               diff(grconvertX(bp, "user", "inches")))
-  mtext(sprintf("n = %d", KA$n), side = 1, line = 0.85, at = bp, cex = CXS, col = "grey35")
+  mtext(sprintf("n = %d", KA$n), side = 1, line = 0.85, at = bp, cex = CXS * 0.95, col = "grey35")
   mtext("age", side = 1, line = 1.8, cex = CXS, col = "grey20")
   mtext("% with Ki67 above 14%", side = 2, line = 2.5, cex = CXS, col = "grey20")
   # titles are sized to the panel, not the figure, because mtext(adj = 0) anchors to the plot region and does not clip
@@ -1172,7 +1172,7 @@ pA <- function(letter = "A") {
 
 ## ---- B. within young patients, Ki67 carries nothing ---------------------------------------
 pB <- function(letter = "B") {
-  par(mar = c(4.0, 3.6, 3.6, 2.2))
+  par(mar = c(3.0, 3.2, 2.6, 2.2))
   E <- KS[stratum %in% c("age <40", "age >=40")]
   E[, ord := match(stratum, c("age <40", "age >=40"))]
   setorder(E, ord)
@@ -1188,7 +1188,7 @@ pB <- function(letter = "B") {
   plot(NA, xlim = xr, ylim = c(0.2, 5.4), log = "x", axes = FALSE, xlab = "", ylab = "")
   # The p column is placed, not guessed: it moves right as far as the widest interval needs, 1.8 pt clear of its end, and the
   # grey band of the young stratum widens with it so that its p values stay inside the band.
-  pcex <- CXS; pfont <- c(1, 2, 1, 2)          # rows run Ki67, SIA, Ki67, SIA
+  pcex <- CXS * 0.95; pfont <- c(1, 2, 1, 2)          # rows run Ki67, SIA, Ki67, SIA
   pw <- mapply(function(s, f) strwidth(s, units = "inches", cex = pcex, font = f), pf(pv), pfont)
   pa_in <- max(grconvertX(xr[2] * 1.02, "user", "inches"),
                grconvertX(hi, "user", "inches") + LWF / 96 / 2 + 1.8 / 72 + pw)
@@ -1286,7 +1286,7 @@ cat(sprintf("assertion passed: panel C reproduces F73 (%.1f / %.1f / %.1f%% at 1
 
 pY <- function(letter = "C") {
   # bottom margin carries the numbers-at-risk block. The plot region shrinks, the panel does not
-  par(mar = c(7.0, 7.0, 3.6, 1.2))
+  par(mar = c(6.0, 3.9, 2.6, 1.2))
   plot(NA, xlim = c(0, 15), ylim = c(0, 50), axes = FALSE, xlab = "", ylab = "")
   lv <- levels(YSUB$sgrp)
   for (i in seq_along(lv)) {
@@ -1345,17 +1345,17 @@ pY <- function(letter = "C") {
   smr <- summary(kmy, times = atv, extend = TRUE)
   usr <- par("usr")
   rowy <- usr[3] - diff(usr[3:4]) * c(0.34, 0.42, 0.50)
-  # the at-risk block is set at the annotation size, 7 pt
-  text(-1.6, usr[3] - diff(usr[3:4]) * 0.26, "at risk", adj = 1, cex = PT(TYPE[["annot"]], "at-risk head"),
+  # the at-risk block is set at 5.0 pt, the type floor
+  text(-1.6, usr[3] - diff(usr[3:4]) * 0.26, "at risk", adj = 1, cex = PT(5.0, "at-risk head"),
        col = "grey25", xpd = NA, font = 2)
   for (i in seq_along(lv)) {
-    text(-1.6, rowy[i], lv[i], adj = 1, cex = PT(TYPE[["annot"]]), col = TCOL[i], xpd = NA, font = 2)
+    text(-1.6, rowy[i], lv[i], adj = 1, cex = PT(5.0), col = TCOL[i], xpd = NA, font = 2)
     nr <- smr$n.risk[as.integer(smr$strata) == i]
-    text(atv, rowy[i], nr, cex = PT(TYPE[["annot"]]), col = "grey25", xpd = NA)
+    text(atv, rowy[i], nr, cex = PT(5.0), col = "grey25", xpd = NA)
   }
   stopifnot("an at-risk row label runs off panel C" =
               grconvertX(-1.6, "user", "inches") -
-                max(strwidth(lv, units = "inches", cex = PT(TYPE[["annot"]]), font = 2)) >
+                max(strwidth(lv, units = "inches", cex = PT(5.0), font = 2)) >
               grconvertX(0, "nfc", "inches"))
   ttl(letter, "SIA in Ki67-high young",
       sprintf("age <40, Ki67 >14%%, n = %d, %d events", nrow(YSUB), sum(YSUB$ev)))
@@ -1373,7 +1373,7 @@ pY <- function(letter = "C") {
 ## adverse, as in the other cohorts). Grade is kept in the model, and the legend says so.
 ## n = 369 here against Figure 3C's 371: this panel needs a Ki67 value and 2 patients lack one.
 pD <- function(letter = "D") {
-  par(mar = c(4.0, 5.0, 3.6, 4.6))
+  par(mar = c(3.0, 5.0, 2.6, 4.6))
   ORD <- c("BCY (mIF)", "METABRIC", "TCGA", "SCAN-B")        # same order as Figure 3C
   OR[, ord := match(cohort, ORD)]
   stopifnot("a cohort in F61_orthogonality.tsv is not in the panel order" = !any(is.na(OR$ord)))
@@ -1418,7 +1418,7 @@ pD <- function(letter = "D") {
               "SCAN-B, DRFi, stage I-II" = "SCAN-B")
     text(xr[1] * 1.01, y[k] + 0.78,
          names(HDRD)[match(OR$cohort[i], HDRD)],
-         adj = 0, cex = CXS, font = 3, col = "grey15")
+         adj = 0, cex = CXS * 0.9, font = 3, col = "grey15")
   }
   mtext("hazard ratio per SD (adjusted)", side = 1, line = 1.8, cex = CXS, col = "grey20")
   ttl(letter, "SIA and proliferation", "all ages, BCY uses Ki67")
@@ -1440,7 +1440,7 @@ stopifnot(abs(HI86[cohort == "TCGA", HR] - 0.723) < 0.005,
 pX <- function(letter = "D") {
   # Label convention as in Figure 3C: every row carries an in-panel italic header with cohort, endpoint and stage window.
   # The adjustment is stated in the subtitle and the covariate sets in the legend and Methods.
-  par(mar = c(4.0, 2.4, 3.6, 8.2))
+  par(mar = c(3.0, 2.2, 2.6, 5.6))
   ORD <- c("BCY", "TCGA", "METABRIC", "SCAN-B")
   HDR <- c("BCY (mIF), DDFS, stage I-IIa, Ki67 >14%",
            "TCGA, PFI, all stages",
@@ -1451,9 +1451,9 @@ pX <- function(letter = "D") {
   yp <- 1.35                            # pooled diamond
   xr <- c(0.28, 1.6)
   plot(NA, xlim = xr, ylim = c(0.5, 8.9), log = "x", axes = FALSE, xlab = "", ylab = "")
-  # Every label in this panel is at least 7 pt. At this size the BCY header, the external-group label and the pooled label
+  # Every label in this panel is at least 5.0 pt. At 5 pt the BCY header, the external-group label and the pooled label
   # reach past HR = 1, so the dashed line is broken where they cross it.
-  HCX <- PT(TYPE[["annot"]], "panel D labels")
+  HCX <- PT(5.0, "panel D labels")
   ext_s <- "external cohorts, high-proliferation half of each cohort"
   pool_s <- "pooled external, inverse-variance fixed effect"
   # the group label is centred between the separator above and the TCGA header below
@@ -1463,8 +1463,7 @@ pX <- function(letter = "D") {
   ext_end <- grconvertX(xr[1] * 1.02, "user", "inches") +
     strwidth(ext_s, units = "inches", cex = HCX, font = 3)
   xP_in <- max(grconvertX(xr[2] * 1.04, "user", "inches"), ext_end + 2.5 / 72)
-  # at 7 pt the column gap is set in points from the widest p value, not in data units
-  xN_in <- xP_in + strwidth("<0.001", units = "inches", cex = CXS, font = 2) + 8 / 72
+  xN_in <- xP_in + grconvertX(xr[2] * 1.38, "user", "inches") - grconvertX(xr[2] * 1.04, "user", "inches")
   xP <- grconvertX(xP_in, "inches", "user"); xN <- grconvertX(xN_in, "inches", "user")
   ref_line(1, c(lapply(seq_along(HDR), function(i) lab_box(xr[1] * 1.02, yh[i], HDR[i], HCX, font = 3)),
                 list(lab_box(xr[1] * 1.02, ext_y, ext_s, HCX, font = 3),
@@ -1483,21 +1482,21 @@ pX <- function(letter = "D") {
          col = if (.bcy) "grey15" else "grey40")
     segments(r$lo, y[i], r$hi_ci, y[i], col = .col, lwd = if (.bcy) LWF else LWF * 0.85)
     points(r$HR, y[i], pch = 21, cex = 1.65, col = .col, bg = .bg, lwd = 1.7)
-    text(xP, y[i], pf(r$p), adj = 0, cex = CXS,
+    text(xP, y[i], pf(r$p), adj = 0, cex = CXS * 0.9,
          col = if (.bcy) "grey15" else "grey45", font = if (.bcy) 2 else 1, xpd = NA)
-    text(xN, y[i], nev(r), adj = 0, cex = CXS, col = "grey45", xpd = NA)
+    text(xN, y[i], nev(r), adj = 0, cex = CXS * 0.9, col = "grey45", xpd = NA)
   }
   # the external group is marked once, between the BCY block and the external blocks
   segments(xr[1], 7.35, xr[2], 7.35, col = "grey85")
-  # xpd = NA: at 7 pt this label ends past the plot region, where text() would otherwise clip its last letters
+  # xpd = NA: at 5 pt this label ends past the plot region, where text() would otherwise clip its last letters
   text(xr[1] * 1.02, ext_y, ext_s, adj = 0, cex = HCX, font = 3, col = "grey35", xpd = NA)
   pe_n <- HI86[cohort != "BCY", sum(n)]; pe_ev <- HI86[cohort != "BCY", sum(ev)]
   text(xr[1] * 1.02, pool_y, pool_s, adj = 0, cex = HCX, font = 3, col = "grey15")
   polygon(c(PE86$lo_fixed, PE86$HR_fixed, PE86$hi_fixed, PE86$HR_fixed),
           c(yp, yp + 0.22, yp, yp - 0.22), col = SIAC, border = "grey20", lwd = 0.8)
-  text(xP, yp, pf(PE86$p_fixed), adj = 0, cex = CXS, col = "grey15",
+  text(xP, yp, pf(PE86$p_fixed), adj = 0, cex = CXS * 0.9, col = "grey15",
        font = 2, xpd = NA)
-  text(xN, yp, sprintf("%d / %d", pe_n, pe_ev), adj = 0, cex = CXS,
+  text(xN, yp, sprintf("%d / %d", pe_n, pe_ev), adj = 0, cex = CXS * 0.9,
        col = "grey40", xpd = NA)
   text(xP, 8.75, "p", adj = 0, cex = HCX, col = "grey45", xpd = NA)
   text(xN, 8.75, "n / events", adj = 0, cex = HCX, col = "grey45", xpd = NA)
@@ -1505,12 +1504,12 @@ pX <- function(letter = "D") {
   # end at least 1.5 pt inside the page
   pcol <- c(pf(HI86[match(ORD, cohort), p]), pf(PE86$p_fixed))
   ncol_end <- xN_in + max(strwidth(c(nev(HI86), sprintf("%d / %d", pe_n, pe_ev)),
-                                   units = "inches", cex = CXS),
+                                   units = "inches", cex = CXS * 0.9),
                           strwidth("n / events", units = "inches", cex = HCX))
   stopifnot("panel D: the external group label runs into the p column" =
               ext_end + 2.0 / 72 <= xP_in,
             "panel D: a p value runs into the n / events column" =
-              xP_in + max(strwidth(pcol, units = "inches", cex = CXS, font = 2)) + 1.5 / 72 <
+              xP_in + max(strwidth(pcol, units = "inches", cex = CXS * 0.9, font = 2)) + 1.5 / 72 <
               xN_in,
             "panel D: the n / events column runs off the page" =
               ncol_end <= grconvertX(1, "nfc", "inches") - 1.5 / 72)
@@ -1521,8 +1520,9 @@ pX <- function(letter = "D") {
 }
 
 ## ---- assemble ------------------------------------------------------------------------------
-# Canvas at the final printed width (180 mm), same type scale as Figure 3. Two rows, so that every label is 7 pt or more.
-W <- FIG_WIDTH_IN; H <- 7.2; PS <- TYPE_BASE
+# Canvas at the final printed width (180 mm), formally like Figure 3: same canvas formula as step_F3, four panels in one
+# row, same type scale.
+W <- FIG_WIDTH_IN; H <- 3.05 * (FIG_WIDTH_IN / 10.2); PS <- TYPE_BASE
 dir.create(FIG, showWarnings = FALSE, recursive = TRUE)
 for (dv in c("pdf", "png")) {
   fn <- file.path(FIG, paste0("F4_clinical_relevance.", dv))
@@ -1530,10 +1530,8 @@ for (dv in c("pdf", "png")) {
     png(fn, width = W, height = H, units = "in", res = 300, pointsize = PS)
   # Four panels in reading order: proliferation flags nearly every young patient (A), within that group Ki67 carries
   # nothing while SIA does (B), SIA splits the flagged group in absolute terms (C), and the split replicates externally (D).
-  # Two rows: A, B and C on top (4, 6 and 8 of 18 equal columns, the forest in B needs margin for its row labels), D below
-  # across the full width.
-  layout(matrix(c(rep(1,4), rep(2,6), rep(3,8),
-                  rep(4,18)), nrow = 2, byrow = TRUE), heights = c(2.9, 3.9))
+  # Widths are per position: both forests need margin for their row labels, D most of all for p and n / events.
+  layout(matrix(1:4, nrow = 1), widths = c(1.35, 1.95, 2.05, 3.15))
   par(mgp = c(1.4, 0.3, 0), tcl = -0.2, col.axis = GT, cex = 1)
   pA("A"); pB("B"); pY("C"); pX("D")
   dev.off()

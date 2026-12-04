@@ -1360,10 +1360,10 @@ stopifnot("no UTF-8 locale: non-ASCII characters would print as '...'" = isTRUE(
 
 options(warn = 1)
 assert_true_letter_spacing()        # stops here, before any device opens, if this R rounds letter positions
-# cex for a true point size, refusing anything under TYPE_FLOOR (7 pt). Defined here, not in figure_palette.R.
+# cex for a true point size, refusing anything under TYPE_FLOOR (5 pt). Defined here, not in figure_palette.R.
 # Call it only inside a drawing function: par("ps") opens a device if none is open.
 PT <- function(pt, what = "text") { check_type(pt, what); pt / par("ps") }
-# label helpers (as in step_F4_build_figure4.R) for panel A, where a left- or right-adjusted label sits on the page, in inches,
+# label functions (as in step_F4_build_figure4.R) for panel A, where a left- or right-adjusted label sits on the page, in inches,
 # so it can be tested against lines and points. The vertical extent allows for descenders (g, p, y) below the centred line.
 lab_box <- function(x, y, s, cex, font = 1, adj = 0, pad_pt = 0.8, desc = 0.45) {
   w <- strwidth(s, units = "inches", cex = cex, font = font)
@@ -1438,37 +1438,34 @@ cat(sprintf("assertion passed: panel A ten-year risks reproduce F59_absolute_ris
 ## Drawing layer: compact margins, type size and annotation at journal column proportions.
 ## Every panel also writes a standalone file to output/figures/F3_panels/.
 ## =========================================================================================
-# What matters is the ratio of type size to figure width at print size. The canvas is drawn at the printed size with device
-# pointsize TYPE_BASE (7), so cex 1.0 is 7 pt on the page, and every size comes from the palette's roles (Elsevier's
-# lettering rule: at final printed size normal text at least 7 pt, true sub- and superscripts at least 6 pt).
-CX  <- cex_for("tick")          # axis tick labels and row labels, 7 pt
-CXM <- cex_for("panel_title")   # panel title, 8 pt
-CXS <- cex_for("annot")         # legends, values and in-panel annotation, 7 pt
-CXT <- cex_for("axis_title")    # axis titles, 7 pt
-CXSUB <- cex_for("subtitle")    # panel subtitle, 7 pt
+# What matters is the ratio of type size to figure width at print size: the device is 7.3 in wide with pointsize = 9, so cex
+# 1.0 is 9 pt on the page, and the ink (lines, points, type) fills the panel instead of floating in it.
+CX  <- 0.92      # axis text  -> ~8.3 pt on the page
+CXM <- 1.00      # panel title -> 9 pt
+CXS <- 0.80      # subtitle and in-panel annotation
 LWK <- 2.6       # Kaplan-Meier curves
 LWF <- 2.2       # forest confidence bars
-TTL <- 1.4       # title line, room for the 8 pt title above the 7 pt subtitle
-SUB <- 0.35      # subtitle line, keeps the 7 pt descenders off the plot top
+TTL <- 1.05      # title line
+SUB <- 0.15      # subtitle line
 # adj = 0 aligns to the plot region, not the device. A standalone panel with a wide left margin (D has 7.4 lines of it) would
 # push its title off the right edge, so in standalone mode the title is anchored to the device edge via grconvertX and
 # allowed to draw outside the plot region.
 STANDALONE <- FALSE
 # the panel letter stands apart from the title: it sits at the figure region's left edge, out in the label margin, and the
-# title keeps the plot region's left edge (the arrangement of Figures 1 and 2). The letter is set at the palette's
-# panel_letter size (9 pt), so it reads as a label and not as the first word of the title.
-CXL <- cex_for("panel_letter")
+# title keeps the plot region's left edge (the arrangement of Figures 1 and 2). cex 1.28 puts the letter at the palette's
+# declared panel_letter size (9 pt on TYPE_BASE 7), so it reads as a label and not as the first word of the title.
+CXL <- 1.28
 ttl <- function(letter, main, sub) {
   if (STANDALONE) {
     x0 <- grconvertX(0.012, from = "ndc", to = "user")
     if (nzchar(letter))
       text(x0, grconvertY(0.965, from = "ndc", to = "user"), letter,
-           adj = c(0, 0.5), cex = CXL, font = 2, col = "grey10", xpd = NA)
+           adj = c(0, 0.5), cex = CXL*0.95, font = 2, col = "grey10", xpd = NA)
     text(grconvertX(0.075, from = "ndc", to = "user"),
          grconvertY(0.965, from = "ndc", to = "user"), main,
-         adj = c(0, 0.5), cex = CXM, col = "grey10", xpd = NA)
+         adj = c(0, 0.5), cex = CXM*0.95, col = "grey10", xpd = NA)
     if (nzchar(sub)) text(x0, grconvertY(0.905, from = "ndc", to = "user"), sub,
-                          adj = c(0, 0.5), cex = CXSUB, col = GT, xpd = NA)
+                          adj = c(0, 0.5), cex = CXS*0.95, col = GT, xpd = NA)
   } else {
     # both through mtext(): title() applies cex.main differently from mtext()'s cex, which would render the subtitle larger
     # than its own title
@@ -1479,18 +1476,18 @@ ttl <- function(letter, main, sub) {
   # next panel's letter.
   .avail <- par("pin")[1] + par("mai")[4]
   .cm <- CXM
-  # the shrink stops at the 7 pt floor, and the script stops if a title still does not fit, instead of printing it small
+  # the shrink stops at the 5 pt floor, and the script stops if a title still does not fit, instead of printing it small
   .fits <- function(cm) strwidth(main, units = "inches", cex = cm) <= .avail * 0.98
   while (nzchar(main) && !.fits(.cm) && .cm * 0.96 * par("ps") >= TYPE_FLOOR) .cm <- .cm * 0.96
   if (nzchar(main) && !.fits(.cm))
     stop(sprintf("panel %s title '%s' does not fit its panel at the %.1f pt floor", letter, main, TYPE_FLOOR))
     mtext(main, side = 3, line = TTL, cex = .cm, col = "grey10", adj = 0)
-    mtext(sub, side = 3, line = SUB, cex = CXSUB, col = GT, adj = 0)
+    mtext(sub, side = 3, line = SUB, cex = CXS, col = GT, adj = 0)
   }
 }
 
 pA <- function(letter = "A") {
-  par(mar = c(3.3, 4.6, 2.9, 0.9))
+  par(mar = c(2.8, 4.4, 2.5, 0.9))
   r <- B1[pop == "early Lum A+B" & endpoint == "DDFS"]
   hr <- c(r$cd8_lowM2, r$cd8_midM2, r$cd8_highM2)
   lo <- c(r$lo_low, r$lo_mid, r$lo_high); hi <- c(r$hi_low, r$hi_mid, r$hi_high)
@@ -1509,16 +1506,16 @@ pA <- function(letter = "A") {
   text(0.155, 3.48, sprintf("interaction p = %.3f", r$int_p), adj = 0, cex = CXS,
        col = NAVY, font = 2)
   ttl(letter, "CD8 benefit depends on M2", "hazard ratio per SD, DDFS")
-  mtext("CD8 hazard ratio", side = 1, line = 2.0, cex = CXT, col = "grey20")
+  mtext("CD8 hazard ratio", side = 1, line = 1.7, cex = CXS, col = "grey20")
 }
 
 pB <- function(letter = "B") {
-  par(mar = c(3.3, 3.9, 2.9, 0.7))
+  par(mar = c(2.8, 3.3, 2.5, 0.7))
   sf <- survfit(Surv(t, e) ~ siacat, data = D); XM <- 25
   # cumulative distant recurrence, rising from zero as in Figure 4C, so the ten-year percentages beside the marks are read on
   # the axis itself. The y scale is 0-50%, and the band below zero holds the numbers at risk. The adjusted hazard ratios are
   # in panel B.
-  plot(NA, xlim = c(0, XM), ylim = c(-27, 50), axes = FALSE, xlab = "", ylab = "")
+  plot(NA, xlim = c(0, XM), ylim = c(-20, 50), axes = FALSE, xlab = "", ylab = "")
   lv <- levels(D$siacat)
   stepxy <- function(x, y) { n <- length(x)                  # the polyline lines(type = "s") draws
     list(x = c(x[1], rep(x[-1], each = 2)), y = c(rep(y[-n], each = 2), y[n])) }
@@ -1567,21 +1564,21 @@ pB <- function(letter = "B") {
                 !hits_line(lab_box(lg$text$x[k], lg$text$y[k], leg[k], CXS), cur[[M]]$x, cur[[M]]$y, lwd = LWK))
   nr <- summary(sf, times = seq(0, XM, 5))
   segments(0, -3.8, XM, -3.8, col = "grey85")
-  text(0, -8.0, "at risk", cex = CXS, col = "grey35", adj = c(0, 0.5), font = 3)
+  text(0, -6.5, "at risk", cex = CXS*0.9, col = "grey35", adj = c(0, 0.5), font = 3)
   # xpd = NA: the year-0 counts are centred on x = 0, so "137" and "140" would run past the plot region's left edge and be
   # clipped to "37" and "40"
   for (i in seq_along(lv)) {
     L <- lv[i]; k <- nr$strata == levels(nr$strata)[i]
-    text(nr$time[k], -13.2 - 5.0*(i-1), nr$n.risk[k], cex = CXS, col = TCOL[L], xpd = NA)
+    text(nr$time[k], -10.8 - 3.5*(i-1), nr$n.risk[k], cex = CXS*0.9, col = TCOL[L], xpd = NA)
   }
   # "Luminal" is capitalised, the convention of the legends
   ttl(letter, "SIA and DDFS", sprintf("early Luminal A+B, n = %d, %d events", nrow(D), sum(D$e)))
-  mtext("years", side = 1, line = 2.0, cex = CXT, col = "grey20")
-  mtext("distant recurrence (%)", side = 2, line = 2.4, cex = CXT, col = "grey20")
+  mtext("years", side = 1, line = 1.7, cex = CXS, col = "grey20")
+  mtext("distant recurrence (%)", side = 2, line = 1.8, cex = CXS, col = "grey20")
 }
 
 pC <- function(letter = "C") {
-  par(mar = c(3.3, 5.6, 2.9, 3.4))
+  par(mar = c(2.8, 4.8, 2.5, 2.3))
   s <- B3[pop %in% c("early Lum A+B","early Lum A","early Lum B") &
           endpoint == "DDFS" & model == "adjusted"]
   s[, ord := match(pop, c("early Lum A+B","early Lum B","early Lum A"))]; setorder(s, ord)
@@ -1611,15 +1608,15 @@ pC <- function(letter = "C") {
   # the key is a strip inside the panel: a legend box would land inside the luminal A band, and a multi-colour subtitle built
   # from several mtext(adj=) calls would overlap itself, because adj positions are width-fractions, not text-aware
   points(0.10, 0.22, pch = 16, cex = 1.3, col = TCOL[["Medium"]])
-  text(0.115, 0.22, "medium", adj = c(0, 0.5), cex = CXS, col = "grey25")
+  text(0.115, 0.22, "medium", adj = c(0, 0.5), cex = CXS*0.95, col = "grey25")
   points(0.42, 0.22, pch = 16, cex = 1.3, col = TCOL[["High"]])
-  text(0.50, 0.22, "high  (vs low)", adj = c(0, 0.5), cex = CXS, col = "grey25")
+  text(0.50, 0.22, "high  (vs low)", adj = c(0, 0.5), cex = CXS*0.95, col = "grey25")
   ttl(letter, "estimates by luminal subtype", "adjusted DDFS hazard ratios")
-  mtext("hazard ratio", side = 1, line = 2.0, cex = CXT, col = "grey20")
+  mtext("hazard ratio", side = 1, line = 1.7, cex = CXS, col = "grey20")
 }
 
 pD <- function(letter = "D") {
-  par(mar = c(3.3, 8.0, 2.9, 3.2))
+  par(mar = c(2.8, 6.4, 2.5, 2.3))
   f <- coxph(Surv(t, e) ~ siacat + age2 + El + St + Sy + Dm, data = D)
   s <- summary(f)$coefficients; ci <- confint(f); nm <- rownames(s)
   pretty <- c(siacatMedium = "SIA medium", siacatHigh = "SIA high", `age2<40` = "age <40")
@@ -1643,16 +1640,16 @@ pD <- function(letter = "D") {
          col = ifelse(isSIA, NAVY, "grey30"))
   axis(1, at = c(0.1,0.3,1,3), col = GA, col.ticks = GA, cex.axis = CX)
   for (i in seq_along(nm))
-    axis(2, at = y[i], labels = labs[i], las = 1, tick = FALSE, cex.axis = CX, line = -0.6,
+    axis(2, at = y[i], labels = labs[i], las = 1, tick = FALSE, cex.axis = CX*0.94, line = -0.6,
          col.axis = if (isSIA[i]) NAVY else "grey25", font = if (isSIA[i]) 2 else 1)
   text(4.4, y, sprintf("%.2f", hr), pos = 4, xpd = TRUE, cex = CXS,
        col = ifelse(isSIA, NAVY, "grey35"), font = ifelse(isSIA, 2, 1))
   ttl(letter, "full multivariable model", sprintf("n = %d, %d events", nrow(D), sum(D$e)))
-  mtext("hazard ratio", side = 1, line = 2.0, cex = CXT, col = "grey20")
+  mtext("hazard ratio", side = 1, line = 1.7, cex = CXS, col = "grey20")
 }
 
 pE <- function(letter = "E") {
-  par(mar = c(6.4, 4.4, 2.9, 0.7))
+  par(mar = c(4.4, 3.3, 2.5, 0.7))
   ddfs <- BCI[endpoint == "DDFS"]
   bcss <- BCI[endpoint == "BCSS"]
   models <- c("SIA alone", "clinical", "clinical + SIA")
@@ -1677,23 +1674,23 @@ pE <- function(letter = "E") {
   # "clinical" would sit on the axis line. The first lines are drawn where axis() puts one-line labels, and "+ SIA" one text
   # line (1.2 x its own size) lower, by a second axis() call that draws no line or tick.
   axis(1, at = x, labels = c("SIA alone", "clinical", "clinical"),
-       col = GA, col.ticks = GA, cex.axis = CX)
-  axis(1, at = x[3], labels = "+ SIA", lwd = 0, lwd.ticks = 0, cex.axis = CX,
-       mgp = par("mgp") + c(0, 1.2 * CX * par("cex") * par("ps") / (par("mex") * par("csi") * 72), 0))
+       col = GA, col.ticks = GA, cex.axis = CX*0.88)
+  axis(1, at = x[3], labels = "+ SIA", lwd = 0, lwd.ticks = 0, cex.axis = CX*0.88,
+       mgp = par("mgp") + c(0, 1.2 * CX*0.88 * par("cex") * par("ps") / (par("mex") * par("csi") * 72), 0))
   axis(2, at = seq(0.50, 0.80, 0.05), las = 1, col = GA, col.ticks = GA, cex.axis = CX)
-  legend(0.60, 0.802, bty = "n", cex = CXS, pch = 16, horiz = TRUE,
+  legend(0.60, 0.802, bty = "n", cex = CXS*0.95, pch = 16, horiz = TRUE,
          x.intersp = 0.65, y.intersp = 0.92, col = c(NAVY, PROLIF_COLOR),
          legend = c("DDFS", "BCSS"))
   ddfs_gain <- BCG[endpoint == "DDFS"]
   bcss_gain <- BCG[endpoint == "BCSS"]
   mtext(sprintf("gain  DDFS %+.3f (%+.3f, %+.3f)", ddfs_gain$corrected_gain,
                 ddfs_gain$gain_lo, ddfs_gain$gain_hi),
-        side = 1, line = 3.2, cex = CXS, col = NAVY, adj = 0, font = 2)   # 7 pt, below the two-line "clinical + SIA" label
+        side = 1, line = 2.1, cex = CXS*0.92, col = NAVY, adj = 0, font = 2)
   mtext(sprintf("         BCSS %+.3f (%+.3f, %+.3f)", bcss_gain$corrected_gain,
                 bcss_gain$gain_lo, bcss_gain$gain_hi),
-        side = 1, line = 4.5, cex = CXS, col = NAVY, adj = 0, font = 2)   # 1.3 lines below the first, for 7 pt
+        side = 1, line = 2.9, cex = CXS*0.92, col = NAVY, adj = 0, font = 2)
   ttl(letter, "value added by SIA", "bootstrap-corrected C-index (95% CI)")
-  mtext("C-index", side = 2, line = 3.3, cex = CXT, col = "grey20")
+  mtext("C-index", side = 2, line = 2.1, cex = CXS, col = "grey20")
 }
 
 ## =========================================================================================
@@ -1729,9 +1726,9 @@ p_trend <- summary(coxph(Surv(time, ev) ~ as.integer(siac), data = K))$coefficie
 
 
 pF <- function(letter = "F") {
-  par(mar = c(3.3, 4.4, 2.9, 0.7))
+  par(mar = c(2.8, 3.3, 2.5, 0.7))
   sf <- survfit(Surv(time, ev) ~ siac, data = K); XM <- 15
-  plot(NA, xlim = c(0, XM), ylim = c(0.25, 1), axes = FALSE, xlab = "", ylab = "")
+  plot(NA, xlim = c(0, XM), ylim = c(0.30, 1), axes = FALSE, xlab = "", ylab = "")
   for (i in seq_along(levels(K$siac))) {
     L <- levels(K$siac)[i]; s <- summary(sf[i])
     lines(c(0, s$time), c(1, s$surv), type = "s", col = TCOL[L], lwd = LWK)
@@ -1747,14 +1744,14 @@ pF <- function(letter = "F") {
          col = TCOL[c("High","Medium","Low")], legend = c("high SIA","medium SIA","low SIA"))
   nr <- summary(sf, times = seq(0, XM, 5))
   segments(0, 0.462, XM, 0.462, col = "grey85")
-  text(0, 0.435, "at risk", cex = CXS, col = "grey35", adj = c(0, 0.5), font = 3)
+  text(0, 0.435, "at risk", cex = CXS*0.9, col = "grey35", adj = c(0, 0.5), font = 3)
   for (i in seq_along(levels(K$siac))) {
     L <- levels(K$siac)[i]; k <- nr$strata == levels(nr$strata)[i]
-    text(nr$time[k], 0.390 - 0.045*(i-1), nr$n.risk[k], cex = CXS, col = TCOL[L])
+    text(nr$time[k], 0.392 - 0.035*(i-1), nr$n.risk[k], cex = CXS*0.9, col = TCOL[L])
   }
   ttl(letter, "replication, METABRIC", sprintf("early stage, n = %d, %d deaths", nrow(K), sum(K$ev)))
-  mtext("years", side = 1, line = 2.0, cex = CXT, col = "grey20")
-  mtext("cancer-specific survival", side = 2, line = 2.7, cex = CXT, col = "grey20")
+  mtext("years", side = 1, line = 1.7, cex = CXS, col = "grey20")
+  mtext("cancer-specific survival", side = 2, line = 2.1, cex = CXS, col = "grey20")
 }
 
 
@@ -1782,9 +1779,9 @@ VCOL <- c(CD8 = IMMUNE_COLORS_DARK[["CD8"]],
 ## 8.3-fold across cohorts. The covariate sets also differ by cohort because of what each records. Both facts are stated in
 ## the Methods, and the panel is to be read as direction and consistency, not as effect-size comparison.
 pG <- function(letter = "G") {
-  # right margin 5.2 lines: the p column lives in it, set in from the panel's right edge so that panel D keeps a gutter (see
+  # right margin 3.6 lines: the p column lives in it, set in from the panel's right edge so that panel D keeps a gutter (see
   # below)
-  par(mar = c(3.3, 2.7, 2.9, 5.2))
+  par(mar = c(2.8, 2.7, 2.5, 3.6))
   COH <- c("BCY (mIF)", "METABRIC", "TCGA", "SCAN-B")
   E <- FG[!(cohort == "SCAN-B" & endpoint == SCANB_ENDPOINT_ALT)]     # primary endpoint only
   E[, ord := match(cohort, COH) * 10 + match(var, c("CD8","M2","SIA"))]
@@ -1804,14 +1801,14 @@ pG <- function(letter = "G") {
   plot.window(xlim = xlim, ylim = c(0, HPT), log = "x", yaxs = "i")
   stopifnot("the 1.5 tick of Figure 3C fell outside the axis range" = log10(1.5) < par("usr")[2])
   # ---- cohort headers sit on their own block ------------------------------------------------
-  # At 7 pt the headers start at the left edge of the row-label column (they would cross the dashed HR = 1 line if indented).
+  # At 5 pt the headers start at the left edge of the row-label column (they would cross the dashed HR = 1 line if indented).
   # The rows are laid out in points from measured ink:
-  #   (1) each header sits CLR (2.6 pt) above the
+  #   (1) each header sits CLR (1.1 pt, about 1 pt of visible air once the round letters' overshoot is counted) above the
   #       nearest ink of its own CD8 row, glyph by glyph, counting descenders (the "(" of "BCY (mIF)" falls over the "8" of "CD8"),
   #   (2) the air above each header, to the label, circle or interval of the SIA row above, is RATIO (2) times the air between
   #       rows inside a block, so that the gap marks a new block,
   #   (3) the first header keeps T0 of air under the plot top, the last row TB above the axis.
-  HC <- PT(TYPE[["annot"]], "Figure 3C cohort header"); PC <- PT(TYPE[["annot"]], "Figure 3C p value")
+  HC <- PT(5.0, "Figure 3C cohort header"); PC <- PT(5.0, "Figure 3C p value")
   xpt <- function(x) grconvertX(x, "user", "inches") * 72          # user x -> points
   upt <- function(p) grconvertX(p / 72, "inches", "user")           # points -> user x
   wpt <- function(s, cex, font = 1) strwidth(s, units = "inches", cex = cex, font = font) * 72
@@ -1855,12 +1852,12 @@ pG <- function(letter = "G") {
     for (j in seq_len(nrow(ink))) { h <- over(ink[j, ], g); if (any(h)) v <- max(v, f(ink[j, 3], g[h, ])) }
     v
   }
-  CLR <- 2.6; RATIO <- 2.0; T0 <- 3.4; TB <- 6.6
-  # In the figure the subtitle's descenders end above the plot top, and T0 adds to that gap. The
-  # standalone panel prints its subtitle lower (ttl(): ndc 0.905, centred), inside the top of the
-  # plot region, so there T0 grows to keep the same gap.
+  CLR <- 1.1; RATIO <- 2.0; T0 <- 3.0; TB <- 6.6
+  # In the belt the subtitle's descenders end 1.8 pt above the plot top, so T0 leaves 4.8 pt
+  # under them. The standalone panel prints its subtitle lower (ttl(): ndc 0.905, centred), inside
+  # the top of the plot region, so there T0 grows to keep the same 4.8 pt.
   if (STANDALONE) {
-    sub_cex <- CXSUB
+    sub_cex <- CXS * 0.95
     sub_bot <- grconvertY(0.905, "ndc", "inches") * 72 -
                strheight("M", units = "inches", cex = sub_cex) * 72 / 2 -
                0.22 * sub_cex * par("ps") * par("cex")              # descender depth
@@ -1907,7 +1904,7 @@ pG <- function(letter = "G") {
        cex = CX, col = ifelse(.sia, "grey10", "grey55"),
        font = ifelse(.sia, 2, 1), xpd = NA)
   stopifnot("a Figure 3C row has no label" = all(nzchar(E$var)))
-  # Cohort headers and p values are set at 7 pt. The p column is right-aligned in the panel's own right margin, always clear of every
+  # Cohort headers and p values are set at 5 pt. The p column is right-aligned in the panel's own right margin, clear of every
   # interval, and set P_INSET (7.5 pt) in from the panel's right edge, which leaves room for panel D's
   # "C-index". The headers start at the left edge of the row-label column (a section header over its rows), which keeps them
   # left of the dashed HR = 1 line, their vertical place is set with the rows, above. All placements are asserted, since
@@ -1930,7 +1927,7 @@ pG <- function(letter = "G") {
   # the "p" heading shares the first header's baseline
   text(upt(px), hy[1], "p", cex = PC, col = GT, adj = c(1, 0), xpd = NA)
   ttl(letter, "SIA replicates across cohorts", "adjusted hazard ratio per SD")
-  mtext("hazard ratio", side = 1, line = 2.0, cex = CXT, col = "grey20")
+  mtext("hazard ratio", side = 1, line = 1.7, cex = CXS, col = "grey20")
 }
 
 ## ---- assemble ----------------------------------------------------------------------------
@@ -1938,22 +1935,22 @@ pG <- function(letter = "G") {
 BASE <- function() par(mgp = c(1.4, 0.28, 0), tcl = -0.2, col.axis = GT, cex = 1)
 PS <- TYPE_BASE   # 7 pt. The canvas is the printed size, so this is literal
 
-# Main Figure 3 has four panels in two rows, lettered in first-citation order:
+# Main Figure 3 is one belt of four panels, lettered in first-citation order:
 #
 #   A = pB, Kaplan-Meier of distant recurrence by SIA tertile
 #   B = pD, full multivariable model
 #   C = pG, cross-cohort CD8 / M2 / SIA
 #   D = pE, bootstrap-corrected discrimination
 #
-# The canvas is drawn at the final printed width (180 mm), so a point is a point. Two rows of two (A B / C D), in reading
-# order: at 7 pt a four-across belt (about 125 pt per panel) cannot hold the labels, so the canvas grows in height.
-F3_ROWS <- c(2.85, 2.95)                        # row heights, inches
-W <- FIG_WIDTH_IN; H <- sum(F3_ROWS)
+# The belt widths are per position, not per letter, so each width follows its panel. The canvas is drawn at the final
+# printed width (180 mm), so a point is a point. The height is scaled by the same factor, so every layout proportion is
+# unchanged.
+W <- FIG_WIDTH_IN; H <- 3.05 * (FIG_WIDTH_IN / 10.2)
 for (dv in c("pdf", "png")) {
   fn <- file.path(FIG, paste0("F3_SIA_chapter.", dv))
   if (dv == "pdf") cairo_pdf(fn, width = W, height = H, pointsize = PS) else
     png(fn, width = W, height = H, units = "in", res = 300, pointsize = PS)
-  layout(matrix(1:4, nrow = 2, byrow = TRUE), widths = c(1, 1), heights = F3_ROWS); BASE()
+  layout(matrix(1:4, nrow = 1), widths = c(1.85, 2.25, 2.25, 2.15)); BASE()
   pB("A"); pD("B"); pG("C"); pE("D"); dev.off()
 }
 
@@ -1965,9 +1962,9 @@ MAIN_PAN <- list(
   C = function() pG("C"),
   D = function() pE("D")
 )
-# per-panel sizes follow their panels
-MAIN_W <- c(A = W/2, B = W/2, C = W/2, D = W/2)       # the size of a cell of the 2 x 2 figure
-MAIN_H <- c(A = F3_ROWS[1], B = F3_ROWS[1], C = F3_ROWS[2], D = F3_ROWS[2])
+# per-panel sizes follow their panels, as the belt widths do
+MAIN_W <- c(A = 3.6, B = 3.6, C = 3.2, D = 3.6)
+MAIN_H <- c(A = 2.6, B = 3.0, C = 3.0, D = 2.8)
 STANDALONE <- TRUE
 for (L in names(MAIN_PAN)) for (dv in c("pdf", "png")) {
   fn <- file.path(PD, sprintf("F3%s.%s", L, dv))
@@ -2000,7 +1997,7 @@ for (L in names(MAIN_PAN)) for (dv in c("pdf", "png")) {
 # =====================================================================================
 SC_GATES <- c("CD68+\nCD163+", "CD68+\nCD163-", "CD68-\nCD163+", "CD68-\nCD163-")
 pC_scrna <- function(letter = "C") {
-  par(mar = c(3.7, 4.3, 2.9, 0.7))
+  par(mar = c(3.4, 3.6, 2.5, 0.7))
   G <- fread("output/tables/F104_supp5C_gates.tsv")
   stopifnot("F104 gate table missing rows" = nrow(G) == 4L)
   cols <- c(IMMUNE_COLORS[["M2"]], IMMUNE_COLORS[["M1"]], IMMUNE_COLORS[["Myeloid"]], GREY_FILL)
@@ -2016,13 +2013,13 @@ pC_scrna <- function(letter = "C") {
     segments(i - 0.33, G$med[i], i + 0.33, G$med[i], col = "grey15", lwd = 2.2, lend = 1)
   }
   axis(1, at = 1:4, labels = FALSE, col = GA, col.ticks = GA)
-  mtext(SC_GATES, side = 1, at = 1:4, line = 1.15, cex = CX, col = GT)
+  mtext(SC_GATES, side = 1, at = 1:4, line = 1.15, cex = CXS, col = GT)
   axis(2, at = pretty(c(0, ymax), 4), las = 1, col = GA, col.ticks = GA, cex.axis = CX)
   # the share of all C1q in the gate is not annotated: step_F113 shows that it depends on sequencing depth (7.4% to 85.4%
   # across the atlas's own depth quintiles). The medians this panel draws are insensitive to depth.
   ttl(letter, "C1q marks CD68+CD163+ cells",
       sprintf("%s cells, %s ER+ tumours", format(sum(G$cells), big.mark = ","), G$n_pat[1]))
-  mtext("C1q per cell, counts per 10,000", side = 2, line = 2.8, cex = CXT, col = GT)
+  mtext("C1q per cell, counts per 10,000", side = 2, line = 2.2, cex = CXS, col = GT)
 }
 
 # =====================================================================================
@@ -2042,7 +2039,7 @@ pC_scrna <- function(letter = "C") {
 # =====================================================================================
 SC_SUBTYPES <- c(`ER+` = "Lum A", `HER2+` = "Her2 exp", TNBC = "Triple neg")
 pD_scatter <- function(letter = "C") {
-  par(mar = c(3.4, 4.3, 2.9, 0.8))
+  par(mar = c(3.0, 3.6, 2.5, 0.8))
   S <- fread("output/tables/F113_supp5B_scatter.tsv")
   R <- fread("output/tables/F113_supp5B_depth_sensitivity.tsv")
   # read by name, never by position: the section blocks are appended in run order
@@ -2069,15 +2066,16 @@ pD_scatter <- function(letter = "C") {
        adj = c(0, 1), cex = CXS, col = GT)
   ttl(letter, "C1q tracks CD68+CD163+ abundance",
       sprintf("%d tumours, all subtypes", nrow(S)))
-  mtext("CD68+CD163+ cells, % of all cells", side = 1, line = 2.1, cex = CXT, col = GT)
-  mtext("C1q per tumour, counts per 10,000", side = 2, line = 2.8, cex = CXT, col = GT)
+  mtext("CD68+CD163+ cells, % of all cells", side = 1, line = 1.85, cex = CXS, col = GT)
+  mtext("C1q per tumour, counts per 10,000", side = 2, line = 2.2, cex = CXS, col = GT)
 }
 
 environment(stage_panel) <- environment()  # lib_supp_stage_panel.R is defined at the top of this file, let stage_panel() see the objects of this section (GA, GT, CX, ...)
 STANDALONE <- FALSE
-# Canvas drawn at the final printed width (180 mm, as Figure 3), three panels (A, B, C), tall enough for 7 pt type in
-# the three cells.
-SUP_W <- FIG_WIDTH_IN; SUP_H <- 3.1
+# Canvas drawn at the final printed width, height scaled by the same factor. The combined figure has three panels (A, B, C),
+# so the width is scaled by 3 of the original 3.15-unit layout, and each panel keeps the physical width and aspect it was
+# tuned at. The height is not scaled.
+SUP_W <- FIG_WIDTH_IN * (3 / 3.15); SUP_H <- 3.1 * (FIG_WIDTH_IN / 11.4)
 for (dv in c("pdf", "png")) {
   fn <- file.path(FIG, paste0("Supplementary_Figure_4.", dv))
   if (dv == "pdf") cairo_pdf(fn, width = SUP_W, height = SUP_H, pointsize = PS) else

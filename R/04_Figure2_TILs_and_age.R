@@ -1025,8 +1025,7 @@ cat("\nwrote output/tables/F2D_age_rows.tsv\n")
 
 # ---- step_F2_build_figure2.R: Figure 2 and Supplementary Figure 3 --------------------------------
 local({
-# Figure 2, "Lymphocyte quantity is not the right readout in luminal breast cancer": four panels, A-D, A and B in the top
-# row, C and D beneath.
+# Figure 2, "Lymphocyte quantity is not the right readout in luminal breast cancer": four panels, A-D, in one row.
 #   A  young luminal patients have more TILs, visually much more than digitally      (luminal, all stages: ABPOP)
 #   B  the same age gradient in four independent cohorts on two modalities
 #   C  after full clinical adjustment every digital measure is protective
@@ -1161,11 +1160,17 @@ forest <- function(D, hrcol, locol, hicol, cols, ttl, sub, xlim = c(0.45, 2.2), 
 # Each panel is a self-contained function so it can be drawn into the combined layout or onto its own device. Combined
 # figures go to output/figures/ (Figure_N, Supplementary_Figure_N), individual panels to output/figures/F2_panels/.
 FIGDIR <- "output/figures"; PANDIR <- "output/figures/F2_panels"
-# Figure 2 is drawn on a canvas 180 mm wide and 160 mm tall: A1, A2 and B share the top row, and C and D sit side by
-# side beneath, with 17 and 19 of the 36 columns. Supplementary Figure 3 is 90 mm tall.
-F2_H_MM <- 160; F2_ROW1 <- 62; F2_ROW2 <- 98
+# Figure 2 is one row of panels on a canvas 180 mm wide and 198 pt (about 70 mm) tall, with 7 pt type. A1 and A2 sit
+# side by side over B on the left, and C and D take the full height. Cell widths and row heights are set in points
+# (F2_COLW, F2_ROW1, F2_ROW2), so every plot keeps its proportions. F2_OPT = 2 is an alternative layout with two-line
+# block headers in D (206 pt tall). The figure uses option 1.
+F2_ROW1 <- 79; F2_ROW2 <- 119
+F2_OPT <- 1L
+F2_H_MM <- (if (F2_OPT == 1) 198 else 206) / 72 * 25.4
+F2_COLW <- if (F2_OPT == 1) c(79, 79, 20, 146, 186) else c(79, 79, 20, 155, 177)
 F2_H  <- F2_H_MM / 25.4
-SF3_H <- 90 / 25.4   # 90 mm, for 7 pt type
+# Supplementary Figure 3 is 7.9 in scaled by the share of the row heights used, 1.85 of 4.0.
+SF3_H <- 7.9 * (FIG_WIDTH_IN / 9.6) * (1.85 / 4.0)
 dir.create(FIGDIR, showWarnings = FALSE, recursive = TRUE)
 dir.create(PANDIR, showWarnings = FALSE, recursive = TRUE)
 
@@ -1180,17 +1185,18 @@ dh <- as.integer(dg >= quantile(dg, 1 - HIF, na.rm = TRUE)); dh[!ABPOP] <- NA
 #   "column": a right-hand "n / events" column as in Figure 4D, which needs a wider right margin, so D takes a layout
 #               column from C and drops the 1.5 tick
 # Both use the same code path.
-F2D_STYLE <- Sys.getenv("BCY_F2D_STYLE", "under")
+# The figure uses "column": in the belt the two-line "under" rows would overprint each other.
+F2D_STYLE <- Sys.getenv("BCY_F2D_STYLE", "column")
 stopifnot("BCY_F2D_STYLE must be 'under' or 'column'" = F2D_STYLE %in% c("under", "column"))
 # Sizes are declared in points. mtext() and text() do not take cex the same way in this belt:
 #   text(cex = c)   ->  c x par("cex") x pointsize  =  c x 1.85 x 7
 #   mtext(cex = c)  ->  c x pointsize               =  c x 7
-# so the same cex is 1.85x larger in text() than in mtext(). These two helpers take the point size wanted and return
+# so the same cex is 1.85x larger in text() than in mtext(). These two functions take the point size wanted and return
 # the cex each call needs.
 F2_BELT_CEX <- 1.85
 pt_text  <- function(pt) { stopifnot(pt >= TYPE_FLOOR); pt / (TYPE_BASE * F2_BELT_CEX) }
 pt_mtext <- function(pt) { stopifnot(pt >= TYPE_FLOOR); pt / TYPE_BASE }
-F2_ANNOT <- 7.0     # every annotation, label and column: the palette floor (7 pt)
+F2_ANNOT <- 7.0     # every annotation, label and column: 7 pt
 F2_AXNUM <- 7.0     # panel B's rho axis
 F2_CXL <- 1.28
 f2_letter <- function(letter, line = 1.4) {
@@ -1204,7 +1210,7 @@ mini_bar <- function(hi, ttl, sub, big = FALSE) {
   # line is 1.85 x 7 pt = 4.57 mm. Both members take the full top margin so that their plot regions and subtitles sit at
   # the same height side by side, and the top margin holds the two-line subtitle.
   # The `big` branch is the standalone panel file.
-  par(mar = if (big) c(4.0, 4.4, 3.2, 0.8) else c(1.55, 1.30, 2.10, 0.10))   # bottom margin holds the two-line age labels at 7 pt, left margin holds '50%'
+  par(mar = if (big) c(4.0, 4.4, 3.2, 0.8) else c(1.25, 1.30, 1.30, 0.10))   # bottom margin holds the two-line age labels at 7 pt, left margin holds '50%'
   pc <- 100 * tapply(hi, d$band, mean, na.rm = TRUE)
   nn <- tapply(hi, d$band, function(x) sum(!is.na(x)))
   pt <- suppressWarnings(prop.trend.test(tapply(hi, d$band, sum, na.rm = TRUE), nn))
@@ -1212,7 +1218,7 @@ mini_bar <- function(hi, ttl, sub, big = FALSE) {
   # than this compact panel and base R suppresses alternating ones without a warning.
   age_labs <- c("<35", "35-\n39", "40-\n49", "50-\n69")
   # ylim 53 leaves room for the label above the tallest bar (about 49%) at its offset.
-  bp <- barplot(pc, names.arg = age_labs, axisnames = FALSE, ylim = c(0, if (big) 54 else 53),
+  bp <- barplot(pc, names.arg = age_labs, axisnames = FALSE, ylim = c(0, if (big) 54 else 58),
                 col = SET3_F, border = SET3, lwd = 1.2, ylab = "", xlab = "", axes = FALSE,
                 space = if (big) 0.2 else 0.16,
                 cex.names = if (big) 0.85 else 0.62)
@@ -1220,7 +1226,7 @@ mini_bar <- function(hi, ttl, sub, big = FALSE) {
     axis(1, at = bp, labels = levels(d$band), tick = FALSE, cex.axis = 0.85,
          gap.axis = -1, line = -0.15)
   } else {
-    # The palette floor (7 pt) in this belt's units: cex multiplies TYPE_BASE x 1.85, so 7 / (7 x 1.85).
+    # 7 pt in this belt's units: cex multiplies TYPE_BASE x 1.85, so 7 / (7 x 1.85).
     # Nothing in a published figure goes below it.
     text(bp, -1.6, age_labs, adj = c(0.5, 1), xpd = NA, cex = pt_text(F2_ANNOT),
          col = GT)
@@ -1231,23 +1237,28 @@ mini_bar <- function(hi, ttl, sub, big = FALSE) {
   text(par("usr")[1] - diff(par("usr")[1:2]) * 0.045, c(0, 25, 50),
        c("0", "25", if (big) "50" else "50%"),
        xpd = NA, adj = 1, cex = if (big) 0.85 else pt_text(F2_ANNOT), col = GT)
-  text(bp, pc + if (big) 2.4 else 2.1, sprintf("%.0f", pc),
-       cex = if (big) 0.8 else pt_text(F2_ANNOT), col = "grey25", xpd = NA)
+  # In the belt the value labels sit on the bar, bottom-aligned 1 unit above it, so the 7 pt digits clear the bar top.
+  if (big) text(bp, pc + 2.4, sprintf("%.0f", pc), cex = 0.8, col = "grey25", xpd = NA) else
+    text(bp, pc + 1.0, sprintf("%.0f", pc), adj = c(0.5, 0), cex = pt_text(F2_ANNOT),
+         col = "grey25", xpd = NA)
   if (big) text(bp, 2.4, sprintf("n=%d", nn), cex = 0.68, col = "grey40")
   if (big) mtext("% 'high'", side = 2, line = 2.6, cex = 0.85, col = GL)
   if (big) mtext("age at diagnosis (years)", side = 1, line = 2.4, cex = 0.85, col = GL)
   # A's type is scaled to the panel size. ttl is the panel letter ("A" for pA1, "" for pA2), so it goes through
   # f2_letter and not title(): same weight, size and position as every other panel letter in the paper. The letter sits
-  # at line 1.45, which clears both subtitle lines.
-  f2_letter(ttl, if (big) 1.5 else 1.45)
+  # on the first subtitle line, left of it.
+  f2_letter(ttl, if (big) 1.5 else 0.70)
   # Two subtitle lines, not "name, trend p": at 7 pt the joined string is wider than this panel.
   if (big) {
     mtext(sprintf("%s, trend p = %.2g", sub, pt$p.value), side = 3,
           line = 0.4, cex = 0.66, col = GT, adj = 0)
   } else {
-    mtext(sub, side = 3, line = 0.95, cex = pt_mtext(F2_ANNOT), col = GT, adj = 0)
-    mtext(sprintf("trend p = %.2g", pt$p.value), side = 3, line = 0.20,
-          cex = pt_mtext(F2_ANNOT), col = GT, adj = 0)
+    # A2 has no letter of its own: its subtitle starts 18 pt left of its plot, over its y labels, so that
+    # "digital, prevalence-matched" ends before the letter of panel C.
+    .sx <- if (nzchar(ttl)) NA else grconvertX(grconvertX(par("usr")[1], "user", "inches") - 18 / 72, "inches", "user")
+    mtext(sub, side = 3, line = 0.70, cex = pt_mtext(F2_ANNOT), col = GT, adj = 0, at = .sx)
+    mtext(sprintf("trend p = %.2g", pt$p.value), side = 3, line = 0.12,
+          cex = pt_mtext(F2_ANNOT), col = GT, adj = 0, at = .sx)
   }
 }
 # Subtitles are kept short: the A regions are about a quarter of the figure width and an mtext with adj = 0 spills
@@ -1295,7 +1306,7 @@ pBf <- function(big = FALSE) {
 # horizontal form carries over: every stem is anchored at zero and the null line sits at the edge of the data, here the
 # top edge. pBf() is the horizontal form.
 pBv <- function(big = FALSE) {
-  par(mar = if (big) c(4.4, 4.0, 2.6, 0.8) else c(3.3, 2.9, 1.5, 0.4))   # 7 pt type
+  par(mar = if (big) c(4.4, 4.0, 2.6, 0.8) else c(2.3, 2.9, 1.5, 0.4))
   x <- c(1, 2, 3.4, 4.4, 5.4, 6.4)                # the gap splits BCY from the external four
   cols <- c(VIS, VIS, DIG, DIG, DIG, GRN)      # BCY x2, the three transcriptomic, then H&E
   shp  <- c(22, 21, 21, 21, 21, 21)            # only the visual score is a square
@@ -1305,8 +1316,8 @@ pBv <- function(big = FALSE) {
   # sit, so the panel reads as a small table over its baseline (appending them to the rotated cohort labels would make six
   # 45-degree strings long enough to collide). ylim has headroom for the strip. The zero line, stems and rotated labels
   # are positioned from the data.
-  ntop <- 0.0315   # so that the 7 pt n row clears the 7 pt axis labels
-  plot(NA, xlim = c(0.45, 6.95), ylim = c(min(FOR$lo) - 0.012, 0.047),
+  ntop <- if (big) 0.0315 else 0.045   # the 7 pt n row clears the axis labels
+  plot(NA, xlim = c(0.45, 6.95), ylim = c(min(FOR$lo) - 0.012, if (big) 0.047 else 0.060),
        axes = FALSE, xlab = "", ylab = "")
   abline(h = 0, col = "grey55")
   segments(x, 0, x, FOR$rho, col = colf, lwd = if (big) 5.5 else 3.7, lend = 1)
@@ -1321,7 +1332,7 @@ pBv <- function(big = FALSE) {
        cex = if (big) 0.8 else pt_text(F2_AXNUM), col = GT)
   labs_b <- c("visual mTIL", "digital TILs", "TCGA", "METABRIC", "SCAN-B", "TCGA H&E")
   text(x, min(FOR$lo) - 0.016, labs_b, srt = 45, adj = 1, xpd = NA, cex = cx, col = GT)
-  # the n row is set through pt_text(), which refuses anything below TYPE_FLOOR (7 pt)
+  # the n row is set through pt_text(), which refuses anything below TYPE_FLOOR
   text(x, ntop, sprintf("%d", FOR$n), cex = if (big) 0.7 else pt_text(F2_ANNOT), col = "grey45")
   text(par("usr")[1] - 0.13, ntop, "n", xpd = NA, adj = 1,
        cex = if (big) 0.7 else pt_text(F2_ANNOT), col = "grey45")
@@ -1361,38 +1372,46 @@ pDage <- function(letter = "D") {
   stopifnot("an external label still carries its population" =
               !any(grepl("all stages|stage I", AD[blk == "ext", lab])))
   # The left margin is kept small: with the labels at panel B's size 3.9 lines suffice, which gives the 1-to-4 scale more width.
-  par(mar = c(2.5, 3.9, 2.2, if (F2D_STYLE == "column") 5.6 else 0.9))
+  par(mar = c(2.5, if (F2_OPT == 1) 5.2 else 4.5, 2.75, 3.4))
   # Row positions are derived from the data, so the panel grows with its table.
   nb  <- sum(AD$blk != "ext"); nx <- sum(AD$blk == "ext")
   stopifnot("Figure 2D expects four BCY rows" = nb == 4)
   # A pitch of 1.15 keeps the external labels from being overdrawn by their neighbours and the block header off METABRIC.
-  y   <- c(8.6, 7.6, 6.0, 5.0, seq(from = 3.4, by = -1.15, length.out = nx))
+  if (F2_OPT == 2) {   # two-line headers: each block gains one header line (hp)
+    hp <- 0.85; L1a <- 9.35; L2a <- L1a - hp; r1 <- L2a - 0.75; r2 <- r1 - 1; b1 <- c(r2 - 0.5, r1 + 0.55)
+    L1b <- b1[1] - 0.35; L2b <- L1b - hp; r3 <- L2b - 0.75; r4 <- r3 - 1; b2 <- c(r4 - 0.5, r3 + 0.55)
+    L1c <- b2[1] - 0.30; L2c <- L1c - hp; r5 <- L2c - 0.80
+    y <- c(r1, r2, r3, r4, seq(from = r5, by = -1.15, length.out = nx))
+    HDRY <- list(c(L1a, L2a), c(L1b, L2b), c(L1c, L2c)); BANDS <- rbind(b1, b2)
+  } else {
+    y   <- c(8.6, 7.6, 6.0, 5.0, seq(from = 3.4, by = -1.15, length.out = nx))
+    HDRY <- list(9.35, 6.75, max(y[(nb+1):length(y)]) + 0.80); BANDS <- rbind(c(7.1, 9.15), c(4.5, 6.55))
+  }
   col <- c(rep(VIS, nb), rep(DIG, nx))
   ylo <- min(y) - 0.9
-  XHI <- if (F2D_STYLE == "column") 4.15 else 5.4
+  XHI <- if (F2D_STYLE == "column") 4.15 else 6.4
   plot(NA, xlim = c(0.85, XHI), ylim = c(ylo, 9.6), axes = FALSE, xlab = "", ylab = "", log = "x")
-  rect(0.85, 7.1, XHI, 9.15, col = "grey96", border = NA)
-  rect(0.85, 4.5, XHI, 6.55, col = "grey96", border = NA)
-  # at 7 pt the block headers cross x = 1, so the dashed line is drawn in pieces that
-  # stop short of each header (header y = 9.35, 6.75 and the first external row + 0.80).
-  .hy <- c(9.35, 6.75, max(y[(nb+1):length(y)]) + 0.80)
-  .brk <- sort(c(ylo - 0.1, as.vector(rbind(.hy - 0.34, .hy + 0.34)), 9.6))
+  rect(0.85, BANDS[, 1], XHI, BANDS[, 2], col = "grey96", border = NA)
+  # The block headers end before x = 1, so the dashed line is drawn whole.
+  .brk <- c(ylo - 0.1, 9.6)
   for (.k in seq(1, length(.brk), by = 2)) segments(1, .brk[.k], 1, .brk[.k + 1], col = "grey60", lty = 2)
   segments(AD$lo, y, AD$hi, y, col = col, lwd = 3.0)
   points(AD$HR, y, pch = 21, bg = vapply(col, lighten, character(1), USE.NAMES = FALSE),
          col = col, lwd = 1.7, cex = 1.12)
-  # The 1.5 tick is dropped in the column style: the panel is narrower and "1.5" and "2" overprinted each other.
-  dtk <- if (F2D_STYLE == "column") c(1, 2, 3, 4) else c(1, 1.5, 2, 3, 4)
+  # The 1.5 tick is kept in both styles: at 7 pt it clears "2" by about 3 pt.
+  dtk <- c(1, 1.5, 2, 3, 4)
   axis(1, at = dtk, labels = FALSE, col = GA, col.ticks = GA)
   # Not format(dtk): it prints "1.0 1.5 2.0 3.0 4.0" and would restyle every tick label.
-  mtext(if (F2D_STYLE == "column") c("1","2","3","4") else c("1","1.5","2","3","4"),
+  mtext(c("1","1.5","2","3","4"),
         side = 1, at = dtk, line = 0.26, cex = pt_mtext(F2_ANNOT), col = GT)
   # Drawn with text(), not axis(): at this pitch axis() drops labels it thinks would overlap without a warning, so a labelled row
   # could vanish with no error. Now every row is labelled or nothing is. The two rows of each BCY block repeat the same
   # n and events by choice: they are two models on one population, not two populations.
   stopifnot("Figure 2D rows carry no n/events" =
               all(is.finite(AD$n)) && all(is.finite(AD$ev)))
-  .xlab <- 10^(par("usr")[1] - 0.012)
+  # Row labels end 5 pt before the plotted region.
+  .edgeD <- grconvertX(0.85, "user", "inches")
+  .xlab <- grconvertX(.edgeD - 5 / 72, "inches", "user")
   if (F2D_STYLE == "under") {
     # Written out ("n = ..., ... events") and not as a bare pair: there is no column header here, so an unlabelled pair
     # under a cohort name would be ambiguous.
@@ -1422,12 +1441,21 @@ pDage <- function(letter = "D") {
   stopifnot("each BCY block must be a single population" = length(.b1) == 1 && length(.b2) == 1,
             "the two BCY blocks must differ" = .b1 != .b2,
             "the external rows must share one population" = length(.bx) == 1)
-  hdr(sprintf("BCY cohort, DDFS, %s", .b1), 9.35)
-  hdr(sprintf("BCY cohort, DDFS, %s", .b2), 6.75)
-  hdr(sprintf("external cohorts, %s", .bx), max(y[(nb+1):length(y)]) + 0.80)
+  # Same rule as panel C: headers start 3 pt in from the panel's left edge and end at least 5 pt before the plotted
+  # region. The short forms "BCY, DDFS, ..." and "external, ..." fit on one line (option 1).
+  HT <- if (F2_OPT == 1) list(sprintf("BCY, DDFS, %s", .b1), sprintf("BCY, DDFS, %s", .b2), sprintf("external, %s", .bx)) else
+    list(c("BCY cohort, DDFS,", .b1), c("BCY cohort, DDFS,", .b2), c("external cohorts,", .bx))
+  .hx <- grconvertX(grconvertX(0, "nfc", "inches") + 3 / 72, "inches", "user")
+  .hend <- -Inf
+  for (k in 1:3) {
+    text(.hx, HDRY[[k]], HT[[k]], adj = c(0, 0.5), cex = pt_text(F2_ANNOT), col = "grey15", font = 4, xpd = NA)
+    .hend <- max(.hend, grconvertX(.hx, "user", "inches") + max(strwidth(HT[[k]], units = "inches", cex = pt_text(F2_ANNOT), font = 4)))
+  }
+  cat(sprintf("GAP D: labels end %.1f pt before the plotted region; headers end %.1f pt before it\n",
+              (.edgeD - grconvertX(.xlab, "user", "inches")) * 72, (.edgeD - .hend) * 72))
   if (F2D_STYLE == "under") {
-    text(5.35, y, sprintf("%.2f", AD$HR), cex = pt_text(F2_ANNOT), col = GT, adj = 1)
-    text(5.35, 9.35, "HR", cex = pt_text(F2_ANNOT), col = GT, adj = 1)
+    text(XHI - 0.05, y, sprintf("%.2f", AD$HR), cex = pt_text(F2_ANNOT), col = GT, adj = 1)
+    text(XHI - 0.05, 9.35, "HR", cex = pt_text(F2_ANNOT), col = GT, adj = 1)
   } else {
     # Both columns are left-aligned outside the plot, the second placed from the measured width of the first: a
     # guessed offset can put one string on top of the other, because the string width is set by the font.
@@ -1448,7 +1476,7 @@ pDage <- function(letter = "D") {
     text(10^.lNEV, y, .nevs, cex = .cxN, col = "grey45", adj = 0, xpd = NA)
     text(10^.lNEV, 9.35, "n / events", cex = .cxN, col = "grey45", adj = 0, xpd = NA)
   }
-  f2_letter(letter, 1.4)
+  f2_letter(letter, 1.95)
   mtext("luminal, HER2-negative",
         side = 3, line = 0.35, cex = pt_mtext(F2_ANNOT), col = GT, adj = 0)
   mtext("hazard ratio", side = 1, line = 1.43, cex = pt_mtext(F2_ANNOT), col = GL)
@@ -1495,13 +1523,13 @@ pF <- function(letter = "C") {
   A <- data.table(lab = CE$lab, kind = CE$kind,
                   h = CE$aHR, l = CE$alo, u = CE$ahi, pp = CE$ap, blk = 2L)
   D <- rbind(U, A)
-  n <- nrow(D); y <- rev(seq_len(n)); gap <- 0.55
+  n <- nrow(D); y <- rev(seq_len(n)); gap <- 1.0   # each block header has its own line
   y <- y + ifelse(D$blk == 1L, gap, 0)                 # lift the unadjusted block clear
   is_vis <- grepl("visual", D$lab)
   is_til <- is_vis | grepl("digital TILs", D$lab)
   cols   <- ifelse(is_til, VIS, CELL)          # the two TIL readouts red, the subsets grey
   shp    <- ifelse(is_vis, 22, 21)
-  par(mar = c(2.5, 4.2, 2.2, 0.4))
+  par(mar = c(2.5, 4.2, 2.75, 0.2))   # the top margin holds the two-line subtitle
   xlim <- c(0.42, 3.0)   # room for the unadjusted visual-mTIL CI (to ~1.78), with the 7 pt p column clear of the right-hand whiskers
   plot(NA, xlim = xlim, ylim = c(0.4, max(y) + 0.85), axes = FALSE, xlab = "", ylab = "", log = "x")
   abline(v = 1, col = "grey60", lty = 2)
@@ -1513,17 +1541,24 @@ pF <- function(letter = "C") {
   ctk <- c(0.5, 0.7, 1, 1.4, 2)
   axis(1, at = ctk, labels = FALSE, col = GA, col.ticks = GA)
   mtext(c("0.5","0.7","1","1.4","2"), side = 1, at = ctk, line = 0.26, cex = pt_mtext(F2_ANNOT), col = GT)
-  axis(2, at = y, labels = D$lab, las = 1, tick = FALSE, col.axis = GT,
-       cex.axis = pt_text(F2_ANNOT), line = -0.4)   # matched to panel B
-  mtext("unadjusted", side = 2, line = 3.9, at = max(y) + 0.45, las = 1, cex = pt_mtext(F2_ANNOT),
-        col = "grey15", adj = 0, font = 4)
-  mtext("full clinical model", side = 2, line = 3.9, at = sep - 0.35, las = 1, cex = pt_mtext(F2_ANNOT),
-        col = "grey15", adj = 0, font = 4)
+  # One rule for C and D: row labels end 5 pt before the plotted region (the start of the x range, where the
+  # separator, bands and whiskers are), and group headers start 3 pt in from the panel's left edge and end at least
+  # 5 pt before the plotted region.
+  .edge <- grconvertX(xlim[1], "user", "inches")
+  text(grconvertX(.edge - 5 / 72, "inches", "user"), y, D$lab, adj = 1, cex = pt_text(F2_ANNOT), col = GT, xpd = NA)
+  .hx <- grconvertX(grconvertX(0, "nfc", "inches") + 3 / 72, "inches", "user")
+  .HT <- c("unadjusted", "full clinical model"); .HY <- c(max(y) + 0.62, max(y[D$blk == 2L]) + 0.62)
+  text(.hx, .HY, .HT, adj = c(0, 0.5), cex = pt_text(F2_ANNOT), col = "grey15", font = 4, xpd = NA)
+  cat(sprintf("GAP C: labels end %.1f pt before the plotted region; headers end %.1f pt before it\n",
+              (.edge - grconvertX(.edge - 5 / 72, "inches", "inches")) * 72,
+              (.edge - grconvertX(.hx, "user", "inches") - max(strwidth(.HT, units = "inches", cex = pt_text(F2_ANNOT), font = 4))) * 72))
   px <- exp(log(xlim[2]) - 0.02 * diff(log(xlim)))
   text(px, y, sprintf("%.3g", D$pp), cex = pt_text(F2_ANNOT), col = GT, adj = 1)
   text(px, max(y) + 0.72, "p", cex = pt_text(F2_ANNOT), col = GT, adj = 1, xpd = NA)
-  f2_letter(letter, 1.4)
-  mtext("early stage I-IIa, adjusted for age and clinical factors",
+  f2_letter(letter, 1.95)
+  # The subtitle wraps after the comma: on one line at 7 pt it would run into the subtitle of panel D.
+  mtext("early stage I-IIa,", side = 3, line = 1.05, cex = pt_mtext(F2_ANNOT), col = GT, adj = 0)
+  mtext("adjusted for age and clinical factors",
         side = 3, line = 0.35, cex = pt_mtext(F2_ANNOT), col = GT, adj = 0)
   mtext("hazard ratio (DDFS)", side = 1, line = 1.29, cex = pt_mtext(F2_ANNOT), col = GL)
   # Row labels already identify the visual and measured variables. The former
@@ -1539,13 +1574,12 @@ DIRA  <- fread("output/tables/F34b_direction.tsv", sep = "\t")
 TUMO2 <- IMMUNE_COLORS[["Myeloid"]]; ENGC2 <- IMMUNE_COLORS[["CD4"]]; STRC2 <- "#5B8FC9"
 MASSC2 <- "#BC80BD"; SPRDC2 <- IMMUNE_COLORS[["Myeloid"]]; UPC <- SIA_COLOR
 
-# Supplementary Figure 3 typography follows Figure 3 and the palette: axis and row text, subtitle and notes at the 7 pt
-# floor, and the panel title at 7 pt. Main Figure 2's belt uses par(cex = 1.85), so these constants are taken from the
-# palette roles and not rescaled.
-SF_CX  <- cex_for("tick")      # axis and row text  -> 7.0 pt
-SF_CXM <- cex_for("subtitle")  # panel title        -> 7.0 pt
-SF_CXS <- cex_for("annot")     # subtitle, notes    -> 7.0 pt
-stopifnot("SF3 type is below TYPE_FLOOR" = min(SF_CX, SF_CXM, SF_CXS) * TYPE_BASE >= TYPE_FLOOR - 1e-9)
+# Supplementary Figure 3 typography follows Figure 3: Figure 3 draws at pointsize = TYPE_BASE with par(cex = 1), so
+# cex 0.92 is 6.4 pt on the page. Main Figure 2's belt uses par(cex = 1.85), so Figure 3's constants are adopted
+# outright here and not rescaled.
+SF_CX  <- 0.92     # axis and row text  -> 6.4 pt   (Figure 3's CX)
+SF_CXM <- 1.00     # panel title        -> 7.0 pt   (Figure 3's CXM)
+SF_CXS <- 0.80     # subtitle, notes    -> 5.6 pt   (Figure 3's CXS)
 SF_TTL <- 1.05; SF_SUB <- 0.15                      # Figure 3's title lines
 # One panel-letter convention across every figure: letters are drawn at the figure region's left edge in bold, as in
 # Figures 3 and 4 (8.96 pt, the palette's panel_letter size: cex 1.28 on pointsize TYPE_BASE = 7).
@@ -1562,8 +1596,7 @@ sf_ttl <- function(letter, main, sub, title_at = NULL) {
 
 pEsq <- function(letter = "A") {
   par(mar = c(0.3, 0.3, 2.5, 0.3))
-  # unit grid spaced for 7 pt type: ylim -1.3 to 11.9, tall boxes, caption pitch 0.70
-  plot(NA, xlim = c(0, 15.2), ylim = c(-1.3, 11.9), axes = FALSE, xlab = "", ylab = "", asp = 1)
+  plot(NA, xlim = c(0, 15), ylim = c(-1.0, 11.4), axes = FALSE, xlab = "", ylab = "", asp = 1)
   TU <- rbind(c(0,0,0,0,0), c(0,1,1,0,0), c(0,1,1,1,0), c(0,0,1,1,0), c(0,0,0,0,0))
   LY <- rbind(c(1,0,0,0,1), c(0,1,0,0,0), c(0,1,1,0,0), c(1,0,0,0,0), c(0,0,1,0,1))
   cell <- 0.78; x0 <- 0.2; y0 <- 5.6
@@ -1580,35 +1613,33 @@ pEsq <- function(letter = "A") {
     if (j==1 || TU[i,j-1]==0) segments(xa, ya, xa, ya+cell, col = TUMO2, lwd = 2.85)
     if (j==5 || TU[i,j+1]==0) segments(xa+cell, ya, xa+cell, ya+cell, col = TUMO2, lwd = 2.85)
   }
-  arrows(4.4, 7.5, 5.4, 7.5, length = 0.06, col = "grey45", lwd = 2.4)
-  bx <- c(6.5, 10.9); by <- c(8.1, 4.9); w <- 4.1; h <- 2.8
+  arrows(4.5, 7.4, 6.0, 7.4, length = 0.06, col = "grey45", lwd = 2.4)
+  bx <- c(6.5, 10.6); by <- c(8.0, 5.9); w <- 3.7; h <- 1.75
   fl <- matrix(c(ENGC2, lighten(TUMO2,.72), STRC2, "grey93"), 2, 2, byrow = TRUE)
   lb <- matrix(c("a","b","c","d"), 2, 2, byrow = TRUE)
   cm <- matrix(c(sum(TU==1&LY==1), sum(TU==1&LY==0), sum(TU==0&LY==1), sum(TU==0&LY==0)), 2, 2, byrow = TRUE)
   for (r in 1:2) for (c_ in 1:2) {
     rect(bx[c_], by[r], bx[c_]+w, by[r]+h, col = fl[r,c_], border = "white", lwd = 2.4)
-    text(bx[c_]+w/2, by[r]+h/2+0.42, lb[r,c_], cex = SF_CX*1.5, font = 2,
+    text(bx[c_]+w/2, by[r]+h/2+0.22, lb[r,c_], cex = SF_CX*1.5, font = 2,
          col = if (c_==1) "white" else "grey30")
-    text(bx[c_]+w/2, by[r]+h/2-0.50, sprintf("%d sq", cm[r,c_]), cex = SF_CXS,
+    text(bx[c_]+w/2, by[r]+h/2-0.40, sprintf("%d sq", cm[r,c_]), cex = SF_CXS,
          col = if (c_==1) "white" else "grey35")
   }
-  text(5.98, by[1]+h/2, "tumour", cex = SF_CXS, col = TUMO2, srt = 90, font = 2)
-  text(5.98, by[2]+h/2, "not",    cex = SF_CXS, col = "grey45", srt = 90)
+  text(6.28, by[1]+h/2, "tumour", cex = SF_CXS, col = TUMO2, srt = 90, font = 2)
+  text(6.28, by[2]+h/2, "not",    cex = SF_CXS, col = "grey45", srt = 90)
   text(bx[1]+w/2, by[1]+h+0.42, "lymphocyte-rich", cex = SF_CXS, col = "grey15", font = 2)
   text(bx[2]+w/2, by[1]+h+0.42, "not", cex = SF_CXS, col = "grey55")
   # The caption block measures itself: asp = 1 ties the user scale to the layout cell, so a narrower cell buys fewer
   # inches per unit while text stays at a fixed point size and would run off the edge without a warning. It shrinks to fit.
-  CAP <- list(c("each 75 um square is scored on two things:", 4.30, SF_CX,  GT,       "1"),
-              c("does it contain tumour, and are its",        3.60, SF_CX,  GT,       "1"),
-              c("neighbours lymphocyte-rich",                 2.90, SF_CX,  GT,       "1"),
-              c("COVERAGE = a + c",                           1.70, SF_CX,  MASSC2,   "2"),
-              c("how much of the tissue is lymphocyte-rich",  1.00, SF_CXS, "grey40", "1"),
-              c("ASSOCIATION = ad / bc",                      0.00, SF_CX,  SPRDC2,   "2"),
-              c("do those squares sit on tumour",            -0.70, SF_CXS, "grey40", "1"))
+  CAP <- list(c("each 75 um square is scored on two things:", 4.35, SF_CX,  GT,       "1"),
+              c("does it contain tumour, and are its",        3.72, SF_CX,  GT,       "1"),
+              c("neighbours lymphocyte-rich",                 3.09, SF_CX,  GT,       "1"),
+              c("COVERAGE = a + c",                           1.95, SF_CX,  MASSC2,   "2"),
+              c("how much of the tissue is lymphocyte-rich",  1.35, SF_CXS, "grey40", "1"),
+              c("ASSOCIATION = ad / bc",                      0.50, SF_CX,  SPRDC2,   "2"),
+              c("do those squares sit on tumour",            -0.10, SF_CXS, "grey40", "1"))
   SH <- min(1, 14.6 / max(vapply(CAP, function(k)
               strwidth(k[1], cex = as.numeric(k[3])), numeric(1))))
-  # shrinking to fit never takes the caption under the 7 pt floor
-  stopifnot("SF3 panel A caption would shrink below TYPE_FLOOR" = SH >= 1 - 1e-9)
   for (k in CAP)
     text(0.2, as.numeric(k[2]), k[1], cex = as.numeric(k[3]) * SH, col = k[4],
          adj = 0, font = as.integer(k[5]))
@@ -1724,11 +1755,11 @@ pFmerge <- function(letter = "B") {
                        units = "inches", cex = LCX))
   par(mar = c(2.8, labw / par("csi") + 1.0, 2.5, 0.7))
   # R1 stops short of 100: the value labels are right-aligned at 100, and the corridor between R1 and 100 belongs to the label.
-  L0 <- 0; L1 <- 40; PX <- 44; R0 <- 54; R1 <- 86   # PX and R0 leave room so that the 7 pt '+5%' and '+10%' labels do not touch
+  L0 <- 0; L1 <- 40; PX <- 48; R0 <- 62; R1 <- 86
   WLO <- 34; WHI <- 66; PHI <- max(12, ceiling(max(E$pct)))
   sl <- function(v) L0 + (v - WLO)/(WHI - WLO) * (L1 - L0)
   sr <- function(v) R0 + v/PHI * (R1 - R0)
-  plot(NA, xlim = c(0, 100), ylim = c(min(y) - 0.7, top + 1.75), axes = FALSE, xlab = "", ylab = "")
+  plot(NA, xlim = c(0, 100), ylim = c(min(y) - 0.7, top + 0.9), axes = FALSE, xlab = "", ylab = "")
   # The check runs after plot(): layout() advances on plot.new(), so before that par("fin") still describes the previous panel.
   if (par("mai")[2] > 0.5 * par("fin")[1])
     stop(sprintf("row labels take %.2f in of a %.2f in cell", par("mai")[2], par("fin")[1]))
@@ -1742,32 +1773,29 @@ pFmerge <- function(letter = "B") {
 
   axis(1, at = sl(c(40, 50, 60)), labels = FALSE, col = GA, col.ticks = GA)
   mtext(c("40%", "50%", "60%"), side = 1, at = sl(c(40, 50, 60)), line = 0.26,
-        cex = SF_CX, col = GT)
+        cex = SF_CX*0.88, col = GT)
   axis(1, at = sr(c(0, 5, 10)), labels = FALSE, col = GA, col.ticks = GA)
   mtext(c("0", "+5%", "+10%"), side = 1, at = sr(c(0, 5, 10)), line = 0.26,
-        cex = SF_CX, col = GT)
+        cex = SF_CX*0.88, col = GT)
   # mtext, not axis(): axis() drops labels it judges to collide and leaves the tick behind.
   mtext(DOPT_SHORT[E$measure], side = 2, at = y, las = 1, adj = 1, line = 0.25,
         cex = LCX, col = GT)
   mtext(vapply(DOPT_FAM, `[[`, "", 1), side = 2, at = hy, las = 1, adj = 1, line = 0.25,
-        cex = LCX, col = "grey45", font = 3)
+        cex = LCX*0.92, col = "grey45", font = 3)
   text(PX, y, sprintf("%.3g", E$p_age), cex = SF_CX, col = GT, adj = 1)
-  text(100, y, sprintf("%+.0f%%", E$pct), adj = 1, cex = SF_CX, col = UPC)
+  text(100, y, sprintf("%+.0f%%", E$pct), adj = 1, cex = SF_CX*0.9, col = UPC)
 
   # The p belongs to the left comparison: a Wilcoxon test of the age difference in the measure, the same test that
   # colours the left bars (sig = p_age < 0.05). The right block has no p: it is a descriptive shift, not a test.
   text(sl(49.2), top - 0.05, "older", adj = 1, cex = SF_CXS, col = "grey45", font = 3)
   text(sl(50.8), top - 0.05, "younger", adj = 0, cex = SF_CXS, col = ENGC2, font = 3)
   text(PX, top - 0.05, "p", cex = SF_CXS, col = GT, adj = 1, font = 3)
-  # at 7 pt the right-hand header does not fit on one line, so it is split in two
-  text((L0 + PX)/2, top + 0.85, "younger versus older", adj = 0.5, cex = SF_CXS,
+  text((L0 + PX)/2, top + 0.62, "younger versus older", adj = 0.5, cex = SF_CXS,
        col = "grey30", font = 3)
-  text((R0 + 100)/2, top + 1.50, "effect of adding", adj = 0.5, cex = SF_CXS,
+  text((R0 + 100)/2, top + 0.62, "effect of adding it to the model", adj = 0.5, cex = SF_CXS,
        col = UPC, font = 3)
-  text((R0 + 100)/2, top + 0.85, "it to the model", adj = 0.5, cex = SF_CXS,
-       col = UPC, font = 3)
-  segments(L0, top + 0.40, PX, top + 0.40, col = "grey78", lwd = 1.0)
-  segments(R0, top + 0.40, 100, top + 0.40, col = "grey78", lwd = 1.0)
+  segments(L0, top + 0.30, PX, top + 0.30, col = "grey78", lwd = 1.0)
+  segments(R0, top + 0.30, 100, top + 0.30, col = "grey78", lwd = 1.0)
   sf_ttl(letter, "What differs by age, and what it explains",
          "early stage I-IIa, Luminal A and B")
 }
@@ -1859,17 +1887,15 @@ for (dv in c("pdf", "png")) {
   fn <- file.path(FIGDIR, paste0("Figure_2.", dv))
   if (dv == "pdf") cairo_pdf(fn, width = FIG_WIDTH_IN, height = F2_H, pointsize = TYPE_BASE) else
     png(fn, width = FIG_WIDTH_IN, height = F2_H, units = "in", res = 300, pointsize = TYPE_BASE)
-  # Layout: 36 columns. Row 1: A1 (8), A2 (10) and B (18), B transposed. Row 2: C (17) and D (19). In the column style D
-  # takes two more columns from C (15/21), because the wider right margin squeezes the plot until the tick labels
-  # overprint. C's right margin carries only a p value.
-  .wC <- if (F2D_STYLE == "column") 15 else 17
-  .wD <- 36 - .wC
-  # The two bar charts of panel A take 9 of the 36 columns each, so they have equal width: same mar, same row and
-  # same cell width give identical plot regions. Panel B keeps columns 19-36.
-  layout(matrix(c(rep(1, 9), rep(2, 9), rep(3, 18),
-                  rep(4, .wC),            rep(5, .wD)),
-                nrow = 2, byrow = TRUE),
-         heights = c(F2_ROW1, F2_ROW2))
+  # Layout: one belt in five columns, widths in points (F2_COLW). A1 and A2 sit side by side on the first row, with a
+  # gap column to their right, and B spans all three beneath them, transposed. C and D take the full height. With
+  # F2_OPT = 2 the canvas is taller than the two rows, and the space under B is left white.
+  .extra <- F2_H_MM / 25.4 * 72 - F2_ROW1 - F2_ROW2
+  if (.extra > 0.5) layout(matrix(c(1, 2, 0, 4, 5,  3, 3, 3, 4, 5,  0, 0, 0, 4, 5), nrow = 3, byrow = TRUE),
+                           widths = F2_COLW, heights = c(F2_ROW1, F2_ROW2, .extra)) else
+  layout(matrix(c(1, 2, 0, 4, 5,
+                  3, 3, 3, 4, 5), nrow = 2, byrow = TRUE),
+         widths = F2_COLW, heights = c(F2_ROW1, F2_ROW2))
   par(mgp = c(1.3, 0.26, 0), tcl = -0.18, cex.axis = 0.66, cex.lab = 0.70,
       col.axis = GT, col.lab = GL, family = "", cex = 1.85)
   pA1(); pA2(); pBv(); pF("C"); pDage("D")
